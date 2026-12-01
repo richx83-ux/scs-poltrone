@@ -44,10 +44,14 @@ CTRL_HEAT_3 = 28675  # 0x7003
 CTRL_MEMORY_1 = 554  # 0x022A
 CTRL_MEMORY_2 = 552  # 0x0228
 
-# RGB / LED on linked accessory radio (main Poltrone family, not model 5002)
+# RGB / LED (main Poltrone family, not model 5002)
+# Simple LED toggles used by sofa "led_status" buttons:
+CTRL_RGB_SIMPLE_OFF = 1280  # 0x0500
+CTRL_RGB_SIMPLE_ON = 1281  # 0x0501
+# Colour path from NewRGBActivity / sofa LED resume:
 CTRL_RGB_SET = 4162  # 0x1042  param = (rgb << 8) | brightness
 CTRL_RGB_APPLY = 4163  # 0x1043
-CTRL_RGB_FOLLOWUP = 4133  # 0x1025  param = 4163
+CTRL_RGB_FOLLOWUP = 4133  # 0x1025  param often 4162 (enable) or 4163 (after apply)
 CTRL_RGB_POWER = 4129  # 0x1021
 CTRL_RGB_POWER_ALT = 4131  # 0x1023
 

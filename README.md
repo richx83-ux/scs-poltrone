@@ -25,7 +25,7 @@ Local control only — no cloud. Works with:
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
-| RGB / LED | Light | Only when a **linked accessory MAC** is set |
+| RGB / LED | Light | Colour commands go to the **primary** chair MAC (and the linked accessory too, if set) |
 
 ## Multiple chairs
 
