@@ -10,24 +10,31 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .ble import SCSPoltroneClient
-from .const import DOMAIN
-from .entity import async_device_name, async_entry_address
+from .device import SCSPoltroneDevice, entry_address, entry_linked_address, entry_name
 
 _LOGGER = logging.getLogger(__name__)
 
-PLATFORMS: list[Platform] = [Platform.COVER, Platform.SELECT, Platform.BUTTON]
+PLATFORMS: list[Platform] = [
+    Platform.COVER,
+    Platform.SELECT,
+    Platform.BUTTON,
+    Platform.LIGHT,
+]
 
-type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneClient]
+type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> bool:
     """Set up SCS Poltrone from a config entry (one entry = one chair)."""
-    address = async_entry_address(entry)
-    name = async_device_name(entry)
-    client = SCSPoltroneClient(hass, address, name)
+    address = entry_address(entry)
+    linked = entry_linked_address(entry)
+    name = entry_name(entry)
 
-    # Don't fail setup if the sofa is briefly offline — entities will error on use.
-    # But do require Bluetooth to be available in HA.
+    primary = SCSPoltroneClient(hass, address, name)
+    accessory = (
+        SCSPoltroneClient(hass, linked, f"{name} accessory") if linked else None
+    )
+
     from homeassistant.components import bluetooth
 
     if not bluetooth.async_scanner_count(hass, connectable=True):
@@ -36,7 +43,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
             "Add a local adapter or an ESPHome Bluetooth Proxy with active connections."
         )
 
-    entry.runtime_data = client
+    entry.runtime_data = SCSPoltroneDevice(
+        primary=primary,
+        accessory=accessory,
+        address=address,
+        linked_address=linked,
+        name=name,
+    )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
@@ -48,5 +61,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> None:
-    """Reload when options/data change (e.g. friendly name)."""
+    """Reload when options/data change (name or linked accessory MAC)."""
     await hass.config_entries.async_reload(entry.entry_id)

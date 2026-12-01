@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "SCS Poltrone",
-        "description": "Select a discovered ECBLE sofa. Add this integration once per chair. The phone Poltrone app must be disconnected. An active Bluetooth adapter or ESPHome Bluetooth Proxy is required.",
+        "description": "Select a discovered ECBLE sofa radio. Add this integration once per chair. Link an accessory MAC (RGB / extras) later under Configure. The phone Poltrone app must be disconnected.",
         "data": {
           "address": "Device"
         }
@@ -33,7 +33,7 @@
       }
     },
     "abort": {
-      "already_configured": "This sofa is already configured.",
+      "already_configured": "This sofa or linked accessory is already configured.",
       "not_supported": "This Bluetooth device is not supported."
     },
     "error": {
@@ -43,12 +43,17 @@
   "options": {
     "step": {
       "init": {
-        "title": "Chair name",
-        "description": "Friendly name for {address}. This updates the device title used when targeting this chair.",
+        "title": "Chair settings",
+        "description": "Primary radio {address}. Link a second ECBLE MAC for RGB / extras so those commands stay on the same chair device.",
         "data": {
-          "name": "Name"
+          "name": "Name",
+          "linked_address": "Linked accessory MAC",
+          "linked_address_manual": "Or paste accessory MAC"
         }
       }
+    },
+    "error": {
+      "address_in_use": "That MAC is already used by another chair or link."
     }
   }
 }

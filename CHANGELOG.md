@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.0] - 2026-12-01
+
+### Added
+- Linked accessory MAC per chair (options) for RGB / extras on a second radio
+- RGB light entity routed to the linked MAC; motors stay on the primary MAC
+- One HA device spanning both MACs when linked
+
 ## [0.3.0] - 2026-12-01
 
 ### Added

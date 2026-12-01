@@ -9,9 +9,15 @@ from custom_components.scs_poltrone.const import (
     CTRL_MASSAGE_OFF,
     CTRL_MEMORY_1,
     CTRL_MEMORY_2,
+    CTRL_RGB_APPLY,
+    CTRL_RGB_SET,
     CTRL_STOP,
 )
-from custom_components.scs_poltrone.protocol import encode_control, encode_handshake
+from custom_components.scs_poltrone.protocol import (
+    encode_control,
+    encode_handshake,
+    pack_rgb_param,
+)
 
 
 def test_all_open_packet() -> None:
@@ -43,3 +49,14 @@ def test_memory_packets() -> None:
 
 def test_handshake_packet() -> None:
     assert encode_handshake(0x41).hex() == "4103000000000000"
+
+
+def test_rgb_param_packing() -> None:
+    # red 0xCC0000 at brightness 0x1E -> 0xCC00001E
+    assert pack_rgb_param((204, 0, 0), 30) == 0xCC00001E
+
+
+def test_rgb_set_packet() -> None:
+    param = pack_rgb_param((204, 0, 0), 30)
+    assert encode_control(0x10, CTRL_RGB_SET, param).hex() == "100142101e0000cc"
+    assert encode_control(0x11, CTRL_RGB_APPLY, param).hex() == "110143101e0000cc"

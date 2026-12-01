@@ -13,9 +13,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SCSPoltroneConfigEntry
-from .ble import SCSPoltroneClient
 from .const import HEAT_OPTIONS, MASSAGE_OPTIONS
-from .entity import SCSPoltroneEntity, async_device_name, async_entry_address
+from .device import SCSPoltroneDevice
+from .entity import SCSPoltroneEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,11 +40,9 @@ async def async_setup_entry(
     entry: SCSPoltroneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up select entities."""
-    client = entry.runtime_data
-    address = async_entry_address(entry)
-    name = async_device_name(entry)
-    async_add_entities(SCSPoltroneSelect(client, address, name, mode) for mode in MODES)
+    """Set up select entities on the primary chair radio."""
+    device = entry.runtime_data
+    async_add_entities(SCSPoltroneSelect(device, mode) for mode in MODES)
 
 
 class SCSPoltroneSelect(SCSPoltroneEntity, SelectEntity):
@@ -52,17 +50,11 @@ class SCSPoltroneSelect(SCSPoltroneEntity, SelectEntity):
 
     _attr_current_option = "off"
 
-    def __init__(
-        self,
-        client: SCSPoltroneClient,
-        address: str,
-        device_name: str,
-        mode: ModeDesc,
-    ) -> None:
-        super().__init__(client, address, device_name)
+    def __init__(self, device: SCSPoltroneDevice, mode: ModeDesc) -> None:
+        super().__init__(device, device.primary)
         self._mode = mode
         self._attr_name = mode.name
-        self._attr_unique_id = f"{address}_{mode.key}"
+        self._attr_unique_id = f"{device.address}_{mode.key}"
         self._attr_options = list(mode.options.keys())
 
     async def async_select_option(self, option: str) -> None:

@@ -4,6 +4,9 @@ from __future__ import annotations
 
 DOMAIN = "scs_poltrone"
 
+# Optional second BLE radio for RGB / extras on the same chair
+CONF_LINKED_ADDRESS = "linked_address"
+
 SERVICE_UUID = "6e403587-b5a3-f393-e0a9-e50e24dcca9e"
 WRITE_CHAR_UUID = "6e403588-b5a3-f393-e0a9-e50e24dcca9e"
 NOTIFY_CHAR_UUID = "6e403589-b5a3-f393-e0a9-e50e24dcca9e"
@@ -40,6 +43,13 @@ CTRL_HEAT_3 = 28675  # 0x7003
 # Memory recall (stored on the chair; Poltrone J0 / H0)
 CTRL_MEMORY_1 = 554  # 0x022A
 CTRL_MEMORY_2 = 552  # 0x0228
+
+# RGB / LED on linked accessory radio (main Poltrone family, not model 5002)
+CTRL_RGB_SET = 4162  # 0x1042  param = (rgb << 8) | brightness
+CTRL_RGB_APPLY = 4163  # 0x1043
+CTRL_RGB_FOLLOWUP = 4133  # 0x1025  param = 4163
+CTRL_RGB_POWER = 4129  # 0x1021
+CTRL_RGB_POWER_ALT = 4131  # 0x1023
 
 MASSAGE_OPTIONS = {
     "off": CTRL_MASSAGE_OFF,

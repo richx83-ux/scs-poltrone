@@ -92,13 +92,26 @@ class SCSPoltroneClient:
                 except BleakError:
                     pass
 
-    async def async_send_ctrl(self, ctrl: int) -> None:
-        """Write a single control command."""
+    async def async_send_ctrl(self, ctrl: int, param: int = 0) -> None:
+        """Write a single control command (optional 32-bit param)."""
 
         async def _write(client: BleakClientWithServiceCache) -> None:
-            payload = encode_control(self._next_seq(), ctrl)
+            payload = encode_control(self._next_seq(), ctrl, param)
             _LOGGER.debug("%s: write %s", self.address, payload.hex())
             await client.write_gatt_char(WRITE_CHAR_UUID, payload, response=False)
+
+        await self._with_client(_write)
+
+    async def async_send_ctrls(self, commands: list[tuple[int, int]], gap: float = 0.1) -> None:
+        """Write several control commands on one connection."""
+
+        async def _write(client: BleakClientWithServiceCache) -> None:
+            for index, (ctrl, param) in enumerate(commands):
+                payload = encode_control(self._next_seq(), ctrl, param)
+                _LOGGER.debug("%s: write %s", self.address, payload.hex())
+                await client.write_gatt_char(WRITE_CHAR_UUID, payload, response=False)
+                if gap and index < len(commands) - 1:
+                    await asyncio.sleep(gap)
 
         await self._with_client(_write)
 

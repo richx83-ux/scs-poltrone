@@ -13,9 +13,9 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SCSPoltroneConfigEntry
-from .ble import SCSPoltroneClient
 from .const import CTRL_MEMORY_1, CTRL_MEMORY_2
-from .entity import SCSPoltroneEntity, async_device_name, async_entry_address
+from .device import SCSPoltroneDevice
+from .entity import SCSPoltroneEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -40,29 +40,21 @@ async def async_setup_entry(
     entry: SCSPoltroneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up memory button entities."""
-    client = entry.runtime_data
-    address = async_entry_address(entry)
-    name = async_device_name(entry)
+    """Set up memory button entities on the primary chair radio."""
+    device = entry.runtime_data
     async_add_entities(
-        SCSPoltroneMemoryButton(client, address, name, memory) for memory in MEMORIES
+        SCSPoltroneMemoryButton(device, memory) for memory in MEMORIES
     )
 
 
 class SCSPoltroneMemoryButton(SCSPoltroneEntity, ButtonEntity):
     """Recall a saved position stored on the chair."""
 
-    def __init__(
-        self,
-        client: SCSPoltroneClient,
-        address: str,
-        device_name: str,
-        memory: MemoryDesc,
-    ) -> None:
-        super().__init__(client, address, device_name)
+    def __init__(self, device: SCSPoltroneDevice, memory: MemoryDesc) -> None:
+        super().__init__(device, device.primary)
         self._memory = memory
         self._attr_name = memory.name
-        self._attr_unique_id = f"{address}_{memory.key}"
+        self._attr_unique_id = f"{device.address}_{memory.key}"
 
     async def async_press(self) -> None:
         """Send the memory recall command to the chair."""

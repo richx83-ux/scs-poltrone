@@ -32,3 +32,11 @@ def encode_control(seq: int, ctrl: int, param: int = 0) -> bytes:
 def encode_handshake(seq: int) -> bytes:
     """Encode a type=3 handshake/setup frame (ctrl=0)."""
     return encode_packet(seq, CMD_TYPE_HANDSHAKE, 0, 0)
+
+
+def pack_rgb_param(rgb: tuple[int, int, int], brightness: int) -> int:
+    """Pack Poltrone RGB param: (rgb24 << 8) | brightness."""
+    r, g, b = (max(0, min(255, c)) for c in rgb)
+    bright = max(0, min(255, brightness))
+    color = (r << 16) | (g << 8) | b
+    return ((color & 0xFFFFFF) << 8) | bright

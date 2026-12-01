@@ -25,19 +25,29 @@ Local control only — no cloud. Works with:
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
+| RGB / LED | Light | Only when a **linked accessory MAC** is set |
 
 ## Multiple chairs
 
-Each sofa is a **separate** config entry keyed by Bluetooth MAC.
+Each sofa is a **separate** config entry keyed by its **primary** Bluetooth MAC.
 
 1. Add **SCS Poltrone** once per chair
 2. When prompted, give it a friendly name (e.g. `Living Room`, `Sofa Left`)
 3. Each chair appears as its own device with its own covers / selects / memory buttons
 
-Target a specific chair by using that device’s entities in the UI, scripts, or automations
-(for example `button.living_room_memory_1`).
+### Linked accessory MAC (RGB / extras)
 
-Rename later via **Settings → Devices & services → SCS Poltrone → Configure** on that entry.
+Some chairs expose a second ECBLE radio for lighting / extras (different MAC, same product family).
+
+1. Open the chair entry → **Configure**
+2. Set **Linked accessory MAC** (pick from discovery or paste, e.g. `DC:32:62:51:3A:25`)
+3. Motors / massage / heat / memory stay on the primary MAC; RGB commands go to the linked MAC
+4. Both radios appear as **one** Home Assistant device
+
+Do not add the accessory MAC as its own integration entry — link it on the chair instead.
+
+Target a specific chair by using that device’s entities
+(for example `button.living_room_memory_1`, `light.living_room_rgb`).
 
 ## Requirements
 
@@ -77,7 +87,8 @@ GATT write characteristic `6e403588-b5a3-f393-e0a9-e50e24dcca9e`
 
 Reverse-engineered from Poltrone app traffic and validated on-device.
 
-Memory recall codes: `554` (Memory 1), `552` (Memory 2).
+Memory recall codes: `554` (Memory 1), `552` (Memory 2).  
+RGB (accessory): set `4162`, apply `4163`, follow-up `4133` — param `(rgb24 << 8) | brightness`.
 
 ## Quality scale
 

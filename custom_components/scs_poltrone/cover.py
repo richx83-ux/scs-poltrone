@@ -16,7 +16,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SCSPoltroneConfigEntry
-from .ble import SCSPoltroneClient
 from .const import (
     CTRL_ALL_CLOSE,
     CTRL_ALL_OPEN,
@@ -29,7 +28,8 @@ from .const import (
     CTRL_STOP,
     DEFAULT_MOTION_SECONDS,
 )
-from .entity import SCSPoltroneEntity, async_device_name, async_entry_address
+from .device import SCSPoltroneDevice
+from .entity import SCSPoltroneEntity
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -57,13 +57,9 @@ async def async_setup_entry(
     entry: SCSPoltroneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up cover entities."""
-    client = entry.runtime_data
-    address = async_entry_address(entry)
-    name = async_device_name(entry)
-    async_add_entities(
-        SCSPoltroneCover(client, address, name, motor) for motor in MOTORS
-    )
+    """Set up cover entities on the primary chair radio."""
+    device = entry.runtime_data
+    async_add_entities(SCSPoltroneCover(device, motor) for motor in MOTORS)
 
 
 class SCSPoltroneCover(SCSPoltroneEntity, CoverEntity):
@@ -72,19 +68,13 @@ class SCSPoltroneCover(SCSPoltroneEntity, CoverEntity):
     _attr_supported_features = (
         CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.STOP
     )
-    _attr_is_closed = None  # Position unknown for hold-to-move furniture
+    _attr_is_closed = None
 
-    def __init__(
-        self,
-        client: SCSPoltroneClient,
-        address: str,
-        device_name: str,
-        motor: MotorDesc,
-    ) -> None:
-        super().__init__(client, address, device_name)
+    def __init__(self, device: SCSPoltroneDevice, motor: MotorDesc) -> None:
+        super().__init__(device, device.primary)
         self._motor = motor
         self._attr_name = motor.name
-        self._attr_unique_id = f"{address}_{motor.key}"
+        self._attr_unique_id = f"{device.address}_{motor.key}"
 
     async def async_open_cover(self, **kwargs) -> None:
         """Open / raise this motor for the default pulse duration."""
