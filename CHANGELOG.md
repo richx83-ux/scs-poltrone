@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.5] - 2026-12-01
+
+### Fixed
+- RGB sequence matches Poltrone `NewRGBActivity` (enable → set → apply → follow-up)
+- RGB targets **linked accessory first**, then **primary fallback**; first success wins (unreachable accessory no longer blocks the light)
+
 ## [0.4.4] - 2026-12-01
 
 ### Fixed
