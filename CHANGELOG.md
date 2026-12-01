@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.5.1] - 2026-12-01
+
+### Fixed
+- Colour matches phone **NewRGBActivity**: enable `4133:4162` then `4162`/`4163` only (removed simple `1281` which blocked colour mode)
+- Scale HA colours/brightness into the app preset range (`0xCC` channels, brightness ~30)
+
 ## [0.5.0] - 2026-12-01
 
 ### Fixed
