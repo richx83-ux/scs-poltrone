@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.6] - 2026-12-01
+
+### Fixed
+- RGB writes go to **every** radio (primary + linked). First-success-wins skipped the chair when the accessory ACK’d without driving LEDs
+- Also send `RGB1Activity` colour path (`1281`/`1295` with packed colour) alongside NewRGB
+
 ## [0.4.5] - 2026-12-01
 
 ### Fixed
