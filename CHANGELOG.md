@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
+GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
+
+## [0.3.0] - 2026-12-01
+
+### Added
+- Memory 1 / Memory 2 button entities (chair-side recall)
+- Friendly chair naming during setup and via Configure options
+- Integration logo assets (`icon.png`, `images/logo.png`)
+
+### Changed
+- Versioning standardized on `x.y.z` GitHub Releases for HACS
+
+## [0.2.0] - 2026-12-01
+
+### Added
+- Memory buttons and friendly multi-chair naming (pre-release commit)
+
+## [0.1.0] - 2026-12-01
+
+### Added
+- Initial custom integration: covers, massage/heat selects, BLE proxy support

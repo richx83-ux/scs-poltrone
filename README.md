@@ -1,7 +1,13 @@
 # SCS Poltrone
 
+<p align="center">
+  <img src="images/logo.png" alt="SCS Poltrone" width="480" />
+</p>
+
 Home Assistant **custom integration** for SCS Poltrone BLE reclining sofas
 (devices that show up as `ECBLE…` and are controlled by the Poltrone Android app).
+
+**Versioning:** releases use Semantic Versioning `x.y.z` (see [CHANGELOG.md](CHANGELOG.md) and GitHub Releases).
 
 Local control only — no cloud. Works with:
 
