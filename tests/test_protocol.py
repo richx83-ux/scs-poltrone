@@ -17,6 +17,7 @@ from custom_components.scs_poltrone.protocol import (
     encode_control,
     encode_handshake,
     pack_rgb_param,
+    pack_rgb_param_alt,
 )
 
 
@@ -56,6 +57,9 @@ def test_rgb_param_packing() -> None:
     assert pack_rgb_param((204, 0, 0), 30) == 0xCC00001E
     # blue 0x0000CC at brightness 0xC8 -> 0x0000CCC8
     assert pack_rgb_param((0, 0, 204), 200) == 0x0000CCC8
+    # alt wire [br][R][G][B]
+    assert pack_rgb_param_alt((255, 0, 0), 200) == 0x0000FFC8
+    assert pack_rgb_param_alt((0, 255, 0), 200) == 0x00FF00C8
 
 
 def test_rgb_set_packet() -> None:

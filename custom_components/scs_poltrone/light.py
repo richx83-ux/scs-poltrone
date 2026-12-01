@@ -1,4 +1,4 @@
-"""RGB light entity — NewRGB + simple LED on/off + RGB1 colour paths."""
+"""RGB light entity — careful on/off/colour sequences for Poltrone LEDs."""
 
 from __future__ import annotations
 
@@ -21,22 +21,17 @@ from .ble import SCSPoltroneClient
 from .const import (
     CTRL_RGB_APPLY,
     CTRL_RGB_FOLLOWUP,
-    CTRL_RGB_POWER,
-    CTRL_RGB_POWER_ALT,
     CTRL_RGB_SET,
     CTRL_RGB_SIMPLE_OFF,
     CTRL_RGB_SIMPLE_ON,
 )
 from .device import SCSPoltroneDevice
 from .entity import SCSPoltroneEntity
-from .protocol import pack_rgb_param
+from .protocol import pack_rgb_param, pack_rgb_param_alt
 
 _LOGGER = logging.getLogger(__name__)
 
-# RGB1Activity
-CTRL_RGB1_APPLY = 1295  # f8997y2
-CTRL_RGB1_MODE_A = 1297  # f8955r2
-CTRL_RGB1_MODE_B = 1300  # f8961s2
+CTRL_RGB1_APPLY = 1295
 
 
 async def async_setup_entry(
@@ -49,11 +44,7 @@ async def async_setup_entry(
 
 
 class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
-    """Chair RGB / LED.
-
-    Poltrone exposes several LED paths; Sofa "led_status" uses simple 1281/1280,
-    NewRGBActivity uses 4162/4163, RGB1Activity packs colour into 1281/1295.
-    """
+    """Chair RGB / LED."""
 
     _attr_name = "RGB"
     _attr_supported_color_modes = {ColorMode.RGB}
@@ -79,7 +70,7 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
             try:
                 await client.async_send_ctrls(commands, gap=gap)
                 ok += 1
-                _LOGGER.info("RGB write ok on %s (%s cmds)", client.address, len(commands))
+                _LOGGER.info("RGB write ok on %s", client.address)
             except BleakError as err:
                 _LOGGER.warning("RGB failed on %s: %s", client.address, err)
                 errors.append(f"{client.address}: {err}")
@@ -88,64 +79,59 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
                 "RGB command failed on all radios: " + "; ".join(errors)
             )
 
-    def _param(self) -> int:
+    def _params(self) -> tuple[int, int]:
         rgb = self._attr_rgb_color or (0, 0, 204)
-        brightness = self._attr_brightness if self._attr_brightness is not None else 200
-        if brightness <= 0:
-            brightness = 200
-        return pack_rgb_param(rgb, brightness)
+        # Prefer a strong brightness for colour changes; 0 would look like "off".
+        brightness = self._attr_brightness if self._attr_brightness not in (None, 0) else 200
+        return pack_rgb_param(rgb, brightness), pack_rgb_param_alt(rgb, brightness)
+
+    def _colour_commands(self, param: int, param_alt: int) -> list[tuple[int, int]]:
+        """Colour set for both observed wire packs (app + alt)."""
+        return [
+            # NewRGBActivity colour tap + apply
+            (CTRL_RGB_SET, param),
+            (CTRL_RGB_APPLY, param),
+            # RGB1Activity colour-in-param
+            (CTRL_RGB_SIMPLE_ON, param),
+            (CTRL_RGB1_APPLY, param),
+            # Alternate byte order some firmwares accept
+            (CTRL_RGB_SET, param_alt),
+            (CTRL_RGB_APPLY, param_alt),
+            (CTRL_RGB_SIMPLE_ON, param_alt),
+            (CTRL_RGB1_APPLY, param_alt),
+        ]
 
     async def async_turn_on(self, **kwargs) -> None:
         """Turn on and/or set colour.
 
-        Colour changes (colour picker) match NewRGBActivity: set (4162) then
-        apply (4163), plus RGB1 1281/1295 with the packed colour.
-        Cold power-on also asserts simple LED on (1281).
+        Do **not** send bare ``1281:0`` before colour — that latches the default
+        LED and appears to ignore later colour writes on this hardware.
         """
-        color_change = ATTR_RGB_COLOR in kwargs or ATTR_BRIGHTNESS in kwargs
         if ATTR_RGB_COLOR in kwargs:
             self._attr_rgb_color = tuple(kwargs[ATTR_RGB_COLOR])  # type: ignore[assignment]
         if ATTR_BRIGHTNESS in kwargs:
             self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
 
-        param = self._param()
-
-        if color_change and self._attr_is_on:
-            # App colour taps only send set; we also re-apply so LEDs refresh.
-            commands = [
-                (CTRL_RGB_SET, param),  # NewRGB colour
-                (CTRL_RGB_APPLY, param),
-                (CTRL_RGB_FOLLOWUP, CTRL_RGB_APPLY),
-                (CTRL_RGB_SIMPLE_ON, param),  # RGB1 colour-on
-                (CTRL_RGB1_APPLY, param),
-            ]
-        else:
-            # Full power-on path (worked for the user on 0.4.6)
-            commands = [
-                (CTRL_RGB_SIMPLE_ON, 0),
-                (CTRL_RGB_FOLLOWUP, CTRL_RGB_SET),
-                (CTRL_RGB_SET, param),
-                (CTRL_RGB_APPLY, param),
-                (CTRL_RGB_FOLLOWUP, CTRL_RGB_APPLY),
-                (CTRL_RGB_SIMPLE_ON, param),
-                (CTRL_RGB1_APPLY, param),
-            ]
-
+        param, param_alt = self._params()
+        commands: list[tuple[int, int]] = [
+            (CTRL_RGB_FOLLOWUP, CTRL_RGB_SET),  # enable colour channel
+            *self._colour_commands(param, param_alt),
+            (CTRL_RGB_FOLLOWUP, CTRL_RGB_APPLY),
+        ]
         await self._send(commands)
         self._attr_is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
-        """Turn off — simple 1280 is what sofa led_status uses; also NewRGB/RGB1."""
+        """Turn off with sofa led_status off only.
+
+        Do **not** send ``4133:4163`` afterward — that follow-up re-applies the
+        last colour and turns the LED back on (seen on 0.4.7).
+        """
         await self._send(
             [
-                (CTRL_RGB_SIMPLE_OFF, 0),  # 1280 sofa LED off
-                (CTRL_RGB_APPLY, 0),  # 4163 NewRGB off
-                (CTRL_RGB_FOLLOWUP, CTRL_RGB_APPLY),
-                (CTRL_RGB_POWER, 0),
-                (CTRL_RGB_POWER_ALT, 0),
-                (CTRL_RGB1_APPLY, 0),
-                (CTRL_RGB1_MODE_A, 0),
+                (CTRL_RGB_SIMPLE_OFF, 0),  # 1280
+                (CTRL_RGB_APPLY, 0),  # 4163:0 without follow-up
             ],
             gap=0.2,
         )

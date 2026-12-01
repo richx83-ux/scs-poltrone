@@ -5,6 +5,13 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.8] - 2026-12-01
+
+### Fixed
+- RGB **off** is only `1280` + `4163:0` — removed `4133:4163` follow-up that was turning the LED back on
+- RGB **on/colour** no longer sends bare `1281:0` before colour (that latched default and ignored colour)
+- Colour writes try both wire packs (`[br][B][G][R]` and `[br][R][G][B]`)
+
 ## [0.4.7] - 2026-12-01
 
 ### Fixed

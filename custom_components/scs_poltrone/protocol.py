@@ -35,8 +35,15 @@ def encode_handshake(seq: int) -> bytes:
 
 
 def pack_rgb_param(rgb: tuple[int, int, int], brightness: int) -> int:
-    """Pack Poltrone RGB param: (rgb24 << 8) | brightness."""
+    """Pack NewRGB / RGB1 param: wire bytes [br][B][G][R] == (rgb24 << 8) | br."""
     r, g, b = (max(0, min(255, c)) for c in rgb)
     bright = max(0, min(255, brightness))
     color = (r << 16) | (g << 8) | b
     return ((color & 0xFFFFFF) << 8) | bright
+
+
+def pack_rgb_param_alt(rgb: tuple[int, int, int], brightness: int) -> int:
+    """Alternate pack: wire bytes [br][R][G][B]."""
+    r, g, b = (max(0, min(255, c)) for c in rgb)
+    bright = max(0, min(255, brightness))
+    return bright | (r << 8) | (g << 16) | (b << 24)
