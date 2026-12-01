@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.7] - 2026-12-01
+
+### Fixed
+- RGB **off** now includes sofa `led_status` off (`1280`) plus NewRGB/RGB1 power-down codes
+- RGB **colour picker** uses set/apply (`4162`/`4163`) and RGB1 colour codes instead of only the cold power-on sequence
+
 ## [0.4.6] - 2026-12-01
 
 ### Fixed
