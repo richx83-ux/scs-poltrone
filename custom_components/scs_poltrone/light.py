@@ -1,8 +1,9 @@
-"""RGB light — NewRGBActivity sequence (enable + 4162 colour)."""
+"""RGB light — Poltrone model-5002 colour presets on the linked accessory."""
 
 from __future__ import annotations
 
 import logging
+import math
 
 from bleak.exc import BleakError
 
@@ -20,26 +21,51 @@ from . import SCSPoltroneConfigEntry
 from .ble import SCSPoltroneClient
 from .const import (
     CMD_TYPE_CONTROL,
-    CMD_TYPE_SECONDARY,
-    CTRL_RGB_APPLY,
-    CTRL_RGB_FOLLOWUP,
-    CTRL_RGB_SET,
     CTRL_RGB_SIMPLE_OFF,
+    CTRL_RGB_SIMPLE_ON,
 )
 from .device import SCSPoltroneDevice
 from .entity import SCSPoltroneEntity
-from .protocol import pack_rgb_param
 
 _LOGGER = logging.getLogger(__name__)
 
-# NewRGB preset buttons use ~0xCC channel values and lightvalue default 30.
-_APP_CHANNEL_MAX = 204
+# NewRGBActivity model 5002 colour button indices (not raw RGB).
+# Live laptop test: accessory DC:32… turned red/green with 1281/1295 + these ids.
+_PRESETS: tuple[tuple[str, tuple[int, int, int], int], ...] = (
+    ("red", (255, 0, 0), 16776961),
+    ("green", (0, 255, 0), 16776962),
+    ("blue", (0, 0, 255), 16776963),
+    ("yellow", (255, 255, 0), 16776964),
+    ("teal", (0, 255, 255), 16776965),
+    ("purple", (255, 0, 255), 16776966),
+    ("orange", (255, 128, 0), 16776964),  # nearest phone preset (yellow family)
+    ("white", (255, 255, 255), 16776967),
+)
+
+# RGB1 / 5002 apply code (f8997y2)
+CTRL_RGB1_APPLY = 1295
 _DEFAULT_BRIGHTNESS = 30
 
 
-def _to_app_rgb(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
-    """Scale HA 0-255 channels into the 0xCC range the phone presets use."""
-    return tuple(int(max(0, min(255, c)) * _APP_CHANNEL_MAX / 255) for c in rgb)  # type: ignore[return-value]
+def _nearest_preset(rgb: tuple[int, int, int]) -> tuple[str, int]:
+    """Map an HA RGB colour to the closest Poltrone 5002 preset index."""
+    r, g, b = rgb
+    best_name = _PRESETS[0][0]
+    best_idx = _PRESETS[0][2]
+    best_dist = float("inf")
+    for name, (pr, pg, pb), idx in _PRESETS:
+        dist = math.sqrt((r - pr) ** 2 + (g - pg) ** 2 + (b - pb) ** 2)
+        if dist < best_dist:
+            best_dist = dist
+            best_name = name
+            best_idx = idx
+    return best_name, best_idx
+
+
+def _pack_preset(index: int, brightness: int) -> int:
+    """Pack (preset_index << 8) | brightness as used by NewRGBActivity 5002."""
+    bright = max(0, min(255, brightness))
+    return ((index & 0xFFFFFF) << 8) | bright
 
 
 async def async_setup_entry(
@@ -52,11 +78,10 @@ async def async_setup_entry(
 
 
 class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
-    """Chair RGB matching Poltrone NewRGBActivity presets.
+    """Chair RGB using model-5002 preset indices.
 
-    Phone colour buttons send ``4162`` with packed colour after RGB mode is
-    enabled with ``4133:4162``. Simple ``1281`` led_status on puts the sofa in
-    a mode that ignores colour — do not send it here.
+    Validated live: linked accessory accepts ``1281``/``1295`` with packed
+    preset index and changes red/green. Raw ``4162`` RGB packs did not.
     """
 
     _attr_name = "RGB"
@@ -64,93 +89,77 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
     _attr_color_mode = ColorMode.RGB
 
     def __init__(self, device: SCSPoltroneDevice) -> None:
-        super().__init__(device, device.primary)
+        client = device.accessory or device.primary
+        super().__init__(device, client)
         self._attr_unique_id = f"{device.address}_rgb"
         self._attr_is_on = False
         self._attr_brightness = _DEFAULT_BRIGHTNESS
         self._attr_rgb_color = (255, 0, 0)
 
-    async def _send(
-        self,
-        client: SCSPoltroneClient,
-        commands: list[tuple[int, int]],
-        *,
-        cmd_type: int,
-        gap: float = 0.15,
-    ) -> bool:
-        try:
-            await client.async_send_ctrls(commands, gap=gap, cmd_type=cmd_type)
-            _LOGGER.info(
-                "RGB ok %s type=%s cmds=%s", client.address, cmd_type, len(commands)
-            )
-            return True
-        except BleakError as err:
-            _LOGGER.warning("RGB fail %s type=%s: %s", client.address, cmd_type, err)
-            return False
+    def _targets(self) -> list[SCSPoltroneClient]:
+        # Accessory first — that is what changed colour in laptop tests.
+        targets: list[SCSPoltroneClient] = []
+        if self._device.accessory is not None:
+            targets.append(self._device.accessory)
+        targets.append(self._device.primary)
+        return targets
 
-    def _param(self) -> int:
-        rgb = _to_app_rgb(self._attr_rgb_color or (255, 0, 0))
+    def _param(self) -> tuple[str, int]:
+        rgb = self._attr_rgb_color or (255, 0, 0)
         brightness = self._attr_brightness
         if brightness is None or brightness <= 0:
             brightness = _DEFAULT_BRIGHTNESS
-        # HA colour UI often sends brightness=255; app presets use ~30.
+        # HA colour UI often sends 255; app presets use ~30.
         app_brightness = max(1, min(255, round(brightness * _DEFAULT_BRIGHTNESS / 255)))
-        return pack_rgb_param(rgb, app_brightness)
+        name, index = _nearest_preset(tuple(rgb))  # type: ignore[arg-type]
+        return name, _pack_preset(index, app_brightness)
 
-    def _colour_commands(self) -> list[tuple[int, int]]:
-        """Exact NewRGB path: enable, set, apply, follow-up."""
-        param = self._param()
-        return [
-            (CTRL_RGB_FOLLOWUP, CTRL_RGB_SET),  # 4133:4162
-            (CTRL_RGB_SET, param),  # 4162 — preset buttons
-            (CTRL_RGB_APPLY, param),  # 4163 — power/apply
-            (CTRL_RGB_FOLLOWUP, CTRL_RGB_APPLY),  # 4133:4163
-        ]
-
-    async def _broadcast(self, commands: list[tuple[int, int]], gap: float = 0.15) -> None:
-        ok = False
+    async def _send(self, commands: list[tuple[int, int]]) -> None:
         errors: list[str] = []
-
-        if await self._send(
-            self._device.primary, commands, cmd_type=CMD_TYPE_CONTROL, gap=gap
-        ):
-            ok = True
-        else:
-            errors.append(f"{self._device.primary.address} t1")
-
-        if self._device.accessory is not None:
-            for cmd_type in (CMD_TYPE_CONTROL, CMD_TYPE_SECONDARY):
-                if await self._send(
-                    self._device.accessory, commands, cmd_type=cmd_type, gap=gap
-                ):
-                    ok = True
-                else:
-                    errors.append(f"{self._device.accessory.address} t{cmd_type}")
-
+        ok = False
+        for client in self._targets():
+            try:
+                await client.async_send_ctrls(
+                    commands, gap=0.15, cmd_type=CMD_TYPE_CONTROL
+                )
+                _LOGGER.info("RGB ok on %s cmds=%s", client.address, commands)
+                ok = True
+                # First success is enough (accessory usually wins).
+                return
+            except BleakError as err:
+                _LOGGER.warning("RGB fail on %s: %s", client.address, err)
+                errors.append(f"{client.address}: {err}")
         if not ok:
             raise HomeAssistantError(
                 "RGB command failed on all radios: " + "; ".join(errors)
             )
 
     async def async_turn_on(self, **kwargs) -> None:
-        """Enable RGB mode and set colour (never simple-1281)."""
+        """Set a 5002 colour preset (and power on via 1295)."""
         if ATTR_RGB_COLOR in kwargs:
             self._attr_rgb_color = tuple(kwargs[ATTR_RGB_COLOR])  # type: ignore[assignment]
         if ATTR_BRIGHTNESS in kwargs:
             self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
 
-        await self._broadcast(self._colour_commands())
+        name, param = self._param()
+        _LOGGER.debug("RGB preset=%s param=%s", name, param)
+        # Colour button path (1281) + power/apply (1295) — both used by app.
+        await self._send(
+            [
+                (CTRL_RGB_SIMPLE_ON, param),
+                (CTRL_RGB1_APPLY, param),
+            ]
+        )
         self._attr_is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
-        """RGB off via 4163:0; also 1280 if sofa was in simple led_status mode."""
-        await self._broadcast(
+        """Power off preset LED (1295:0) and simple led_status off."""
+        await self._send(
             [
-                (CTRL_RGB_APPLY, 0),
+                (CTRL_RGB1_APPLY, 0),
                 (CTRL_RGB_SIMPLE_OFF, 0),
-            ],
-            gap=0.2,
+            ]
         )
         self._attr_is_on = False
         self.async_write_ha_state()

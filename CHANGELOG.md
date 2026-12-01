@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.5.2] - 2026-12-01
+
+### Fixed
+- Colour uses **model 5002 preset indices** on the linked accessory (`1281`/`1295` with `(index<<8)|brightness`) — live-validated (red/green)
+- HA RGB is mapped to nearest phone preset (red/green/blue/yellow/teal/purple/white)
+
 ## [0.5.1] - 2026-12-01
 
 ### Fixed
