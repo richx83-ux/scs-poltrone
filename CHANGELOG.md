@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.5.0] - 2026-12-01
+
+### Fixed
+- On + colour now share **one GATT session** per radio (reconnect-between-commands made on work and colour fail)
+
 ## [0.4.9] - 2026-12-01
 
 ### Fixed
