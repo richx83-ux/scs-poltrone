@@ -4,14 +4,21 @@
     "step": {
       "user": {
         "title": "SCS Poltrone",
-        "description": "Select a discovered ECBLE sofa. The phone Poltrone app must be disconnected. An active Bluetooth adapter or ESPHome Bluetooth Proxy is required.",
+        "description": "Select a discovered ECBLE sofa. Add this integration once per chair. The phone Poltrone app must be disconnected. An active Bluetooth adapter or ESPHome Bluetooth Proxy is required.",
         "data": {
           "address": "Device"
         }
       },
+      "name": {
+        "title": "Name this chair",
+        "description": "Give {address} a friendly name so you can tell your chairs apart (for example Living Room or Sofa Left).",
+        "data": {
+          "name": "Name"
+        }
+      },
       "manual": {
         "title": "Enter sofa address",
-        "description": "No devices were discovered. Enter the Bluetooth MAC address manually (example: E4:66:E5:5A:43:59).",
+        "description": "No devices were discovered. Enter the Bluetooth MAC address manually and optionally a friendly name.",
         "data": {
           "address": "MAC address",
           "name": "Name (optional)"
@@ -19,7 +26,10 @@
       },
       "bluetooth_confirm": {
         "title": "Confirm sofa",
-        "description": "Do you want to set up {name}?"
+        "description": "Set up {name} ({address}). Choose a friendly name so you can target this chair later.",
+        "data": {
+          "name": "Name"
+        }
       }
     },
     "abort": {
@@ -28,6 +38,17 @@
     },
     "error": {
       "cannot_connect": "Could not connect. Check Bluetooth Proxy / adapter range and disconnect the phone app."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Chair name",
+        "description": "Friendly name for {address}. This updates the device title used when targeting this chair.",
+        "data": {
+          "name": "Name"
+        }
+      }
     }
   }
 }

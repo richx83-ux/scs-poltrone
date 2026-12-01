@@ -11,10 +11,8 @@ from homeassistant.components.cover import (
     CoverEntity,
     CoverEntityFeature,
 )
-from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo, format_mac
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SCSPoltroneConfigEntry
@@ -30,8 +28,8 @@ from .const import (
     CTRL_LUMBAR_OPEN,
     CTRL_STOP,
     DEFAULT_MOTION_SECONDS,
-    DOMAIN,
 )
+from .entity import SCSPoltroneEntity, async_device_name, async_entry_address
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -61,21 +59,20 @@ async def async_setup_entry(
 ) -> None:
     """Set up cover entities."""
     client = entry.runtime_data
-    address = format_mac(entry.data[CONF_ADDRESS])
-    name = entry.data.get(CONF_NAME) or address
+    address = async_entry_address(entry)
+    name = async_device_name(entry)
     async_add_entities(
         SCSPoltroneCover(client, address, name, motor) for motor in MOTORS
     )
 
 
-class SCSPoltroneCover(CoverEntity):
+class SCSPoltroneCover(SCSPoltroneEntity, CoverEntity):
     """Motor cover that pulses open/close then stops."""
 
     _attr_supported_features = (
         CoverEntityFeature.OPEN | CoverEntityFeature.CLOSE | CoverEntityFeature.STOP
     )
     _attr_is_closed = None  # Position unknown for hold-to-move furniture
-    _attr_has_entity_name = True
 
     def __init__(
         self,
@@ -84,18 +81,10 @@ class SCSPoltroneCover(CoverEntity):
         device_name: str,
         motor: MotorDesc,
     ) -> None:
-        self._client = client
+        super().__init__(client, address, device_name)
         self._motor = motor
-        self._address = address
         self._attr_name = motor.name
         self._attr_unique_id = f"{address}_{motor.key}"
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, address)},
-            name=device_name,
-            manufacturer="SCS Poltrone",
-            model="ECBLE sofa",
-            connections={("mac", address)},
-        )
 
     async def async_open_cover(self, **kwargs) -> None:
         """Open / raise this motor for the default pulse duration."""

@@ -8,15 +8,14 @@ import logging
 from bleak.exc import BleakError
 
 from homeassistant.components.select import SelectEntity
-from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
-from homeassistant.helpers.device_registry import DeviceInfo, format_mac
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 
 from . import SCSPoltroneConfigEntry
 from .ble import SCSPoltroneClient
-from .const import DOMAIN, HEAT_OPTIONS, MASSAGE_OPTIONS
+from .const import HEAT_OPTIONS, MASSAGE_OPTIONS
+from .entity import SCSPoltroneEntity, async_device_name, async_entry_address
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -43,15 +42,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up select entities."""
     client = entry.runtime_data
-    address = format_mac(entry.data[CONF_ADDRESS])
-    name = entry.data.get(CONF_NAME) or address
+    address = async_entry_address(entry)
+    name = async_device_name(entry)
     async_add_entities(SCSPoltroneSelect(client, address, name, mode) for mode in MODES)
 
 
-class SCSPoltroneSelect(SelectEntity):
+class SCSPoltroneSelect(SCSPoltroneEntity, SelectEntity):
     """Select a massage or heat level."""
 
-    _attr_has_entity_name = True
     _attr_current_option = "off"
 
     def __init__(
@@ -61,18 +59,11 @@ class SCSPoltroneSelect(SelectEntity):
         device_name: str,
         mode: ModeDesc,
     ) -> None:
-        self._client = client
+        super().__init__(client, address, device_name)
         self._mode = mode
         self._attr_name = mode.name
         self._attr_unique_id = f"{address}_{mode.key}"
         self._attr_options = list(mode.options.keys())
-        self._attr_device_info = DeviceInfo(
-            identifiers={(DOMAIN, address)},
-            name=device_name,
-            manufacturer="SCS Poltrone",
-            model="ECBLE sofa",
-            connections={("mac", address)},
-        )
 
     async def async_select_option(self, option: str) -> None:
         """Apply the selected level."""

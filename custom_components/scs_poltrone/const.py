@@ -37,6 +37,10 @@ CTRL_HEAT_1 = 28673  # 0x7001
 CTRL_HEAT_2 = 28674  # 0x7002
 CTRL_HEAT_3 = 28675  # 0x7003
 
+# Memory recall (stored on the chair; Poltrone J0 / H0)
+CTRL_MEMORY_1 = 554  # 0x022A
+CTRL_MEMORY_2 = 552  # 0x0228
+
 MASSAGE_OPTIONS = {
     "off": CTRL_MASSAGE_OFF,
     "1": CTRL_MASSAGE_1,

@@ -18,6 +18,20 @@ Local control only — no cloud. Works with:
 | Lumbar | Cover | Open / close + stop |
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
+| Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
+
+## Multiple chairs
+
+Each sofa is a **separate** config entry keyed by Bluetooth MAC.
+
+1. Add **SCS Poltrone** once per chair
+2. When prompted, give it a friendly name (e.g. `Living Room`, `Sofa Left`)
+3. Each chair appears as its own device with its own covers / selects / memory buttons
+
+Target a specific chair by using that device’s entities in the UI, scripts, or automations
+(for example `button.living_room_memory_1`).
+
+Rename later via **Settings → Devices & services → SCS Poltrone → Configure** on that entry.
 
 ## Requirements
 
@@ -47,7 +61,8 @@ Copy `custom_components/scs_poltrone` into your HA `custom_components` folder, r
 
 1. Make sure Bluetooth (and any proxy) is working in HA
 2. Put the sofa in range and ensure the phone app is **disconnected**
-3. Add **SCS Poltrone** — discovered `ECBLE*` devices should appear, or enter the MAC manually
+3. Add **SCS Poltrone** — pick a discovered `ECBLE*` device (or enter the MAC), then set a friendly name
+4. Repeat for each additional chair
 
 ## Protocol notes
 
@@ -55,6 +70,8 @@ GATT write characteristic `6e403588-b5a3-f393-e0a9-e50e24dcca9e`
 8-byte frame: `[seq][type][ctrl_lo][ctrl_hi][param×4]`
 
 Reverse-engineered from Poltrone app traffic and validated on-device.
+
+Memory recall codes: `554` (Memory 1), `552` (Memory 2).
 
 ## Quality scale
 

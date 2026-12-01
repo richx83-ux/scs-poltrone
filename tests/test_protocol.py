@@ -7,6 +7,8 @@ from custom_components.scs_poltrone.const import (
     CTRL_FOOTREST_UP,
     CTRL_MASSAGE_1,
     CTRL_MASSAGE_OFF,
+    CTRL_MEMORY_1,
+    CTRL_MEMORY_2,
     CTRL_STOP,
 )
 from custom_components.scs_poltrone.protocol import encode_control, encode_handshake
@@ -32,6 +34,11 @@ def test_footrest_packets() -> None:
 def test_massage_packets() -> None:
     assert encode_control(0x18, CTRL_MASSAGE_1).hex() == "1801220200000000"
     assert encode_control(0x17, CTRL_MASSAGE_OFF).hex() == "1701200200000000"
+
+
+def test_memory_packets() -> None:
+    assert encode_control(0x20, CTRL_MEMORY_1).hex() == "20012a0200000000"
+    assert encode_control(0x21, CTRL_MEMORY_2).hex() == "2101280200000000"
 
 
 def test_handshake_packet() -> None:
