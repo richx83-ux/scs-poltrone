@@ -1,0 +1,55 @@
+"""Constants for SCS Poltrone."""
+
+from __future__ import annotations
+
+DOMAIN = "scs_poltrone"
+
+SERVICE_UUID = "6e403587-b5a3-f393-e0a9-e50e24dcca9e"
+WRITE_CHAR_UUID = "6e403588-b5a3-f393-e0a9-e50e24dcca9e"
+NOTIFY_CHAR_UUID = "6e403589-b5a3-f393-e0a9-e50e24dcca9e"
+
+LOCAL_NAME_STARTSWITH = "ECBLE"
+
+# Packet type for motor / comfort commands
+CMD_TYPE_CONTROL = 1
+CMD_TYPE_HANDSHAKE = 3
+
+# Motors (hold-to-move; send CTRL_STOP on release)
+CTRL_STOP = 1
+CTRL_ALL_OPEN = 272  # 0x0110
+CTRL_ALL_CLOSE = 273  # 0x0111
+CTRL_HEADREST_OPEN = 257  # 0x0101
+CTRL_HEADREST_CLOSE = 258  # 0x0102
+CTRL_LUMBAR_OPEN = 261  # 0x0105
+CTRL_LUMBAR_CLOSE = 262  # 0x0106
+CTRL_FOOTREST_UP = 265  # 0x0109
+CTRL_FOOTREST_DOWN = 266  # 0x010A
+
+# Massage family A (validated)
+CTRL_MASSAGE_OFF = 544  # 0x0220
+CTRL_MASSAGE_1 = 546  # 0x0222
+CTRL_MASSAGE_2 = 547  # 0x0223
+CTRL_MASSAGE_3 = 548  # 0x0224
+
+# Heat levels
+CTRL_HEAT_OFF = 28672  # 0x7000
+CTRL_HEAT_1 = 28673  # 0x7001
+CTRL_HEAT_2 = 28674  # 0x7002
+CTRL_HEAT_3 = 28675  # 0x7003
+
+MASSAGE_OPTIONS = {
+    "off": CTRL_MASSAGE_OFF,
+    "1": CTRL_MASSAGE_1,
+    "2": CTRL_MASSAGE_2,
+    "3": CTRL_MASSAGE_3,
+}
+
+HEAT_OPTIONS = {
+    "off": CTRL_HEAT_OFF,
+    "1": CTRL_HEAT_1,
+    "2": CTRL_HEAT_2,
+    "3": CTRL_HEAT_3,
+}
+
+DEFAULT_MOTION_SECONDS = 1.0
+CONNECTION_TIMEOUT = 15.0

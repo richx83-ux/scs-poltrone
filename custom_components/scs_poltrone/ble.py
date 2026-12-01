@@ -1,0 +1,123 @@
+"""BLE client for SCS Poltrone sofas."""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+from collections.abc import Callable
+from typing import Any
+
+from bleak.backends.device import BLEDevice
+from bleak.exc import BleakError
+from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
+
+from homeassistant.components import bluetooth
+from homeassistant.core import HomeAssistant
+
+from .const import (
+    CONNECTION_TIMEOUT,
+    NOTIFY_CHAR_UUID,
+    WRITE_CHAR_UUID,
+)
+from .protocol import encode_control, encode_handshake
+
+_LOGGER = logging.getLogger(__name__)
+
+
+class SCSPoltroneClient:
+    """Send Poltrone control frames over GATT (local adapter or BT proxy)."""
+
+    def __init__(self, hass: HomeAssistant, address: str, name: str | None = None) -> None:
+        self.hass = hass
+        self.address = address.upper()
+        self.name = name or address
+        self._seq = 1
+        self._lock = asyncio.Lock()
+
+    def _next_seq(self) -> int:
+        self._seq = (self._seq + 1) & 0xFF
+        if self._seq == 0:
+            self._seq = 1
+        return self._seq
+
+    def _ble_device(self) -> BLEDevice:
+        device = bluetooth.async_ble_device_from_address(
+            self.hass, self.address, connectable=True
+        )
+        if device is None:
+            raise BleakError(
+                f"No connectable advertisement for {self.address}. "
+                "Ensure an active Bluetooth adapter or ESPHome Bluetooth Proxy "
+                "can reach the sofa, and that the phone app is disconnected."
+            )
+        return device
+
+    async def _with_client(
+        self, action: Callable[[BleakClientWithServiceCache], Any]
+    ) -> Any:
+        """Open a short-lived GATT connection, run action, disconnect."""
+        async with self._lock:
+            ble_device = self._ble_device()
+            client = await establish_connection(
+                BleakClientWithServiceCache,
+                ble_device,
+                self.name,
+                max_attempts=3,
+                timeout=CONNECTION_TIMEOUT,
+            )
+            try:
+                # Enable notifications like the vendor app (best-effort).
+                try:
+                    await client.start_notify(NOTIFY_CHAR_UUID, lambda *_: None)
+                except BleakError as err:
+                    _LOGGER.debug("%s: notify enable skipped: %s", self.address, err)
+
+                # Handshake pair used by Poltrone before commands.
+                await client.write_gatt_char(
+                    WRITE_CHAR_UUID,
+                    encode_handshake(self._next_seq()),
+                    response=False,
+                )
+                await asyncio.sleep(0.12)
+                await client.write_gatt_char(
+                    WRITE_CHAR_UUID,
+                    encode_handshake(self._next_seq()),
+                    response=False,
+                )
+                await asyncio.sleep(0.2)
+                return await action(client)
+            finally:
+                try:
+                    await client.disconnect()
+                except BleakError:
+                    pass
+
+    async def async_send_ctrl(self, ctrl: int) -> None:
+        """Write a single control command."""
+
+        async def _write(client: BleakClientWithServiceCache) -> None:
+            payload = encode_control(self._next_seq(), ctrl)
+            _LOGGER.debug("%s: write %s", self.address, payload.hex())
+            await client.write_gatt_char(WRITE_CHAR_UUID, payload, response=False)
+
+        await self._with_client(_write)
+
+    async def async_pulse(self, ctrl: int, seconds: float, stop_ctrl: int) -> None:
+        """Start a motor command, wait, then send stop."""
+
+        async def _pulse(client: BleakClientWithServiceCache) -> None:
+            start = encode_control(self._next_seq(), ctrl)
+            stop = encode_control(self._next_seq(), stop_ctrl)
+            _LOGGER.debug("%s: pulse start %s for %.2fs", self.address, start.hex(), seconds)
+            await client.write_gatt_char(WRITE_CHAR_UUID, start, response=False)
+            await asyncio.sleep(seconds)
+            _LOGGER.debug("%s: pulse stop %s", self.address, stop.hex())
+            await client.write_gatt_char(WRITE_CHAR_UUID, stop, response=False)
+            await asyncio.sleep(0.04)
+            await client.write_gatt_char(
+                WRITE_CHAR_UUID,
+                encode_control(self._next_seq(), stop_ctrl),
+                response=False,
+            )
+
+        await self._with_client(_pulse)

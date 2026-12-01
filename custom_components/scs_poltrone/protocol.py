@@ -1,0 +1,34 @@
+"""SCS Poltrone BLE packet encoding."""
+
+from __future__ import annotations
+
+from .const import CMD_TYPE_CONTROL, CMD_TYPE_HANDSHAKE
+
+
+def encode_packet(seq: int, cmd_type: int, ctrl: int, param: int = 0) -> bytes:
+    """Build an 8-byte Poltrone control frame.
+
+    Layout: [seq][type][ctrl_lo][ctrl_hi][param0][param1][param2][param3]
+    """
+    return bytes(
+        (
+            seq & 0xFF,
+            cmd_type & 0xFF,
+            ctrl & 0xFF,
+            (ctrl >> 8) & 0xFF,
+            param & 0xFF,
+            (param >> 8) & 0xFF,
+            (param >> 16) & 0xFF,
+            (param >> 24) & 0xFF,
+        )
+    )
+
+
+def encode_control(seq: int, ctrl: int, param: int = 0) -> bytes:
+    """Encode a type=1 control command."""
+    return encode_packet(seq, CMD_TYPE_CONTROL, ctrl, param)
+
+
+def encode_handshake(seq: int) -> bytes:
+    """Encode a type=3 handshake/setup frame (ctrl=0)."""
+    return encode_packet(seq, CMD_TYPE_HANDSHAKE, 0, 0)

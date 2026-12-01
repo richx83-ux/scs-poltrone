@@ -1,0 +1,11 @@
+# Community / custom integration — not graded by Home Assistant Core.
+# We still track Bronze-oriented practices here for future Core submission.
+rules:
+  config-flow: done
+  entity-unique-id: done
+  has-entity-name: done
+  test-before-configure: todo
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  action-setup: exempt
+  common-modules: todo
