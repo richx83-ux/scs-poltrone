@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.4] - 2026-12-01
+
+### Fixed
+- RGB commands go to the **primary chair MAC** first (live GATT confirmed colour there); linked accessory is best-effort only and no longer blocks the light when unreachable
+
 ## [0.4.3] - 2026-12-01
 
 ### Fixed

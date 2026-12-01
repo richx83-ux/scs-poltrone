@@ -45,7 +45,7 @@
     "step": {
       "init": {
         "title": "Chair settings",
-        "description": "Primary radio {address}. Link a second ECBLE MAC for RGB / extras so those commands stay on the same chair device. Linked MACs cannot be added as a separate chair.",
+        "description": "Primary radio {address}. Link a second ECBLE MAC so it stays on the same chair device (RGB still targets the primary; accessory is best-effort). Linked MACs cannot be added as a separate chair.",
         "data": {
           "name": "Name",
           "linked_address": "Linked accessory MAC",
