@@ -15,6 +15,7 @@ from homeassistant.components import bluetooth
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    CMD_TYPE_CONTROL,
     CONNECTION_TIMEOUT,
     NOTIFY_CHAR_UUID,
     WRITE_CHAR_UUID,
@@ -102,13 +103,20 @@ class SCSPoltroneClient:
 
         await self._with_client(_write)
 
-    async def async_send_ctrls(self, commands: list[tuple[int, int]], gap: float = 0.1) -> None:
+    async def async_send_ctrls(
+        self,
+        commands: list[tuple[int, int]],
+        gap: float = 0.1,
+        cmd_type: int = CMD_TYPE_CONTROL,
+    ) -> None:
         """Write several control commands on one connection."""
 
         async def _write(client: BleakClientWithServiceCache) -> None:
             for index, (ctrl, param) in enumerate(commands):
-                payload = encode_control(self._next_seq(), ctrl, param)
-                _LOGGER.debug("%s: write %s", self.address, payload.hex())
+                payload = encode_control(self._next_seq(), ctrl, param, cmd_type=cmd_type)
+                _LOGGER.debug(
+                    "%s: write type=%s %s", self.address, cmd_type, payload.hex()
+                )
                 await client.write_gatt_char(WRITE_CHAR_UUID, payload, response=False)
                 if gap and index < len(commands) - 1:
                     await asyncio.sleep(gap)

@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.9] - 2026-12-01
+
+### Fixed
+- Colour commands to the linked accessory also use Poltrone packet **type 9** (second radio / `utils.c.d`), not only type 1
+- On/off stay on type 1 `1281`/`1280`; colour is applied afterward on primary (type 1) and accessory (type 1 + 9)
+
 ## [0.4.8] - 2026-12-01
 
 ### Fixed

@@ -15,7 +15,10 @@ LOCAL_NAME_STARTSWITH = "ECBLE"
 
 # Packet type for motor / comfort commands
 CMD_TYPE_CONTROL = 1
+CMD_TYPE_ALT = 2
 CMD_TYPE_HANDSHAKE = 3
+# Second radio / channel B in Poltrone app (utils.c.d / f8964t)
+CMD_TYPE_SECONDARY = 9
 
 # Motors (hold-to-move; send CTRL_STOP on release)
 CTRL_STOP = 1

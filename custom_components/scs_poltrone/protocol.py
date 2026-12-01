@@ -24,9 +24,9 @@ def encode_packet(seq: int, cmd_type: int, ctrl: int, param: int = 0) -> bytes:
     )
 
 
-def encode_control(seq: int, ctrl: int, param: int = 0) -> bytes:
-    """Encode a type=1 control command."""
-    return encode_packet(seq, CMD_TYPE_CONTROL, ctrl, param)
+def encode_control(seq: int, ctrl: int, param: int = 0, cmd_type: int = CMD_TYPE_CONTROL) -> bytes:
+    """Encode a control command (default type=1; accessory channel often type=9)."""
+    return encode_packet(seq, cmd_type, ctrl, param)
 
 
 def encode_handshake(seq: int) -> bytes:
