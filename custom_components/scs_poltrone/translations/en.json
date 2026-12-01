@@ -37,14 +37,15 @@
       "not_supported": "This Bluetooth device is not supported."
     },
     "error": {
-      "cannot_connect": "Could not connect. Check Bluetooth Proxy / adapter range and disconnect the phone app."
+      "cannot_connect": "Could not connect. Check Bluetooth Proxy / adapter range and disconnect the phone app.",
+      "address_in_use": "That MAC is already used as a chair or as a linked accessory on another chair."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Chair settings",
-        "description": "Primary radio {address}. Link a second ECBLE MAC for RGB / extras so those commands stay on the same chair device.",
+        "description": "Primary radio {address}. Link a second ECBLE MAC for RGB / extras so those commands stay on the same chair device. Linked MACs cannot be added as a separate chair.",
         "data": {
           "name": "Name",
           "linked_address": "Linked accessory MAC",

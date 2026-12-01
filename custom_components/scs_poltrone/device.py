@@ -38,19 +38,33 @@ class SCSPoltroneDevice:
         )
 
 
+def normalize_mac(value: str | None) -> str | None:
+    """Normalize a MAC for comparisons (lower, colon-separated)."""
+    if value in (None, "", "none", "None"):
+        return None
+    text = str(value).strip().replace("-", ":")
+    # Allow bare 12-hex form
+    if ":" not in text and len(text) == 12:
+        text = ":".join(text[i : i + 2] for i in range(0, 12, 2))
+    try:
+        return format_mac(text)
+    except ValueError:
+        return format_mac(str(value).strip())
+
+
 def entry_address(entry: ConfigEntry) -> str:
     """Normalized primary MAC."""
-    return format_mac(entry.data[CONF_ADDRESS])
+    return normalize_mac(entry.data[CONF_ADDRESS]) or format_mac(entry.data[CONF_ADDRESS])
 
 
 def entry_linked_address(entry: ConfigEntry) -> str | None:
     """Optional accessory MAC from options or data."""
     raw = entry.options.get(CONF_LINKED_ADDRESS)
-    if raw in (None, "", "none"):
+    if raw in (None, "", "none", "None"):
         raw = entry.data.get(CONF_LINKED_ADDRESS)
-    if raw in (None, "", "none"):
+    linked = normalize_mac(raw if raw is None else str(raw))
+    if not linked:
         return None
-    linked = format_mac(str(raw))
     primary = entry_address(entry)
     if linked == primary:
         return None
@@ -68,7 +82,9 @@ def entry_name(entry: ConfigEntry) -> str:
     )
 
 
-def used_addresses(entries: list[ConfigEntry], *, skip_entry_id: str | None = None) -> set[str]:
+def used_addresses(
+    entries: list[ConfigEntry], *, skip_entry_id: str | None = None
+) -> set[str]:
     """Primary + linked MACs already claimed by config entries."""
     used: set[str] = set()
     for entry in entries:

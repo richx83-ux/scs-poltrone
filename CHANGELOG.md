@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.3] - 2026-12-01
+
+### Fixed
+- Linked accessory MACs are excluded from Add / Bluetooth discovery (cannot be added as a fifth chair)
+
 ## [0.4.2] - 2026-12-01
 
 ### Fixed

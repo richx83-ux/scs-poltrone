@@ -26,7 +26,13 @@ from .const import (
     LOCAL_NAME_STARTSWITH,
     SERVICE_UUID,
 )
-from .device import entry_address, entry_linked_address, entry_name, used_addresses
+from .device import (
+    entry_address,
+    entry_linked_address,
+    entry_name,
+    normalize_mac,
+    used_addresses,
+)
 
 LINKED_NONE = "none"
 
@@ -43,8 +49,14 @@ def _discovered_map(hass: HomeAssistant) -> dict[str, BluetoothServiceInfoBleak]
     found: dict[str, BluetoothServiceInfoBleak] = {}
     for info in async_discovered_service_info(hass, connectable=True):
         if _matches(info):
-            found[format_mac(info.address)] = info
+            address = normalize_mac(info.address) or format_mac(info.address)
+            found[address] = info
     return found
+
+
+def _claimed_addresses(flow: ConfigFlow) -> set[str]:
+    """All primary + linked MACs for this domain."""
+    return used_addresses(flow._async_current_entries())  # noqa: SLF001
 
 
 class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -52,7 +64,7 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
 
     Each chair is its own config entry (unique_id = primary MAC). An optional
     linked accessory MAC (RGB / extras) is attached later via options and
-    stays on the same HA device.
+    stays on the same HA device — and must not be addable as another chair.
     """
 
     VERSION = 1
@@ -76,9 +88,11 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
         if not _matches(discovery_info):
             return self.async_abort(reason="not_supported")
 
-        address = format_mac(discovery_info.address)
-        claimed = used_addresses(self._async_current_entries())
-        if address in claimed:
+        address = normalize_mac(discovery_info.address) or format_mac(
+            discovery_info.address
+        )
+        if address in _claimed_addresses(self):
+            # Already a chair primary or a linked accessory on another chair.
             return self.async_abort(reason="already_configured")
 
         await self.async_set_unique_id(address)
@@ -97,6 +111,8 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
         default_name = self._default_name or self._address
 
         if user_input is not None:
+            if self._address in _claimed_addresses(self):
+                return self.async_abort(reason="already_configured")
             name = (user_input.get(CONF_NAME) or "").strip() or default_name
             return self.async_create_entry(
                 title=name,
@@ -121,39 +137,46 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Handle a flow initialized by the user — pick a chair."""
         errors: dict[str, str] = {}
-        claimed = used_addresses(self._async_current_entries())
+        claimed = _claimed_addresses(self)
 
-        for address, info in _discovered_map(self.hass).items():
-            if address in claimed:
-                continue
-            self._discovered[address] = info
+        # Rebuild every time so a newly linked accessory disappears immediately.
+        self._discovered = {
+            address: info
+            for address, info in _discovered_map(self.hass).items()
+            if address not in claimed
+        }
 
         if user_input is not None:
-            address = format_mac(user_input[CONF_ADDRESS])
-            await self.async_set_unique_id(address, raise_on_progress=False)
-            self._abort_if_unique_id_configured()
-            self._address = address
-            if address in self._discovered:
-                info = self._discovered[address]
-                self._default_name = info.name or address
+            address = normalize_mac(user_input[CONF_ADDRESS]) or format_mac(
+                user_input[CONF_ADDRESS]
+            )
+            if address in claimed:
+                errors[CONF_ADDRESS] = "address_in_use"
             else:
-                self._default_name = address
-            return await self.async_step_name()
+                await self.async_set_unique_id(address, raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                self._address = address
+                if address in self._discovered:
+                    info = self._discovered[address]
+                    self._default_name = info.name or address
+                else:
+                    self._default_name = address
+                return await self.async_step_name()
 
-        if not self._discovered:
+        if not self._discovered and not errors:
+            return await self.async_step_manual()
+
+        schema_devices = {
+            addr: f"{info.name or 'ECBLE'} ({addr})"
+            for addr, info in self._discovered.items()
+        }
+        if not schema_devices:
             return await self.async_step_manual()
 
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema(
-                {
-                    vol.Required(CONF_ADDRESS): vol.In(
-                        {
-                            addr: f"{info.name or 'ECBLE'} ({addr})"
-                            for addr, info in self._discovered.items()
-                        }
-                    )
-                }
+                {vol.Required(CONF_ADDRESS): vol.In(schema_devices)}
             ),
             errors=errors,
         )
@@ -166,6 +189,8 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
         default_name = self._default_name or self._address
 
         if user_input is not None:
+            if self._address in _claimed_addresses(self):
+                return self.async_abort(reason="already_configured")
             name = (user_input.get(CONF_NAME) or "").strip() or default_name
             return self.async_create_entry(
                 title=name,
@@ -191,14 +216,19 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
         """Manual address entry when nothing is discovered."""
         errors: dict[str, str] = {}
         if user_input is not None:
-            address = format_mac(user_input[CONF_ADDRESS])
-            await self.async_set_unique_id(address, raise_on_progress=False)
-            self._abort_if_unique_id_configured()
-            name = (user_input.get(CONF_NAME) or "").strip() or address
-            return self.async_create_entry(
-                title=name,
-                data={CONF_ADDRESS: address, CONF_NAME: name},
+            address = normalize_mac(user_input[CONF_ADDRESS]) or format_mac(
+                user_input[CONF_ADDRESS]
             )
+            if address in _claimed_addresses(self):
+                errors[CONF_ADDRESS] = "address_in_use"
+            else:
+                await self.async_set_unique_id(address, raise_on_progress=False)
+                self._abort_if_unique_id_configured()
+                name = (user_input.get(CONF_NAME) or "").strip() or address
+                return self.async_create_entry(
+                    title=name,
+                    data={CONF_ADDRESS: address, CONF_NAME: name},
+                )
 
         return self.async_show_form(
             step_id="manual",
@@ -225,7 +255,7 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         current_linked = entry_linked_address(entry) or LINKED_NONE
 
         claimed = used_addresses(
-            self.hass.config_entries.async_entries(DOMAIN),
+            list(self.hass.config_entries.async_entries(DOMAIN)),
             skip_entry_id=entry.entry_id,
         )
         discovered = _discovered_map(self.hass)
@@ -246,10 +276,10 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
             if linked_raw in (None, "", LINKED_NONE):
                 linked: str | None = None
             else:
-                linked = format_mac(str(linked_raw))
+                linked = normalize_mac(str(linked_raw))
                 if linked == address:
                     linked = None
-                elif linked in claimed:
+                elif linked and linked in claimed:
                     return self.async_show_form(
                         step_id="init",
                         data_schema=self._schema(
@@ -265,14 +295,17 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
             else:
                 new_data.pop(CONF_LINKED_ADDRESS, None)
 
-            options = {CONF_NAME: name}
+            options: dict[str, Any] = {CONF_NAME: name}
             if linked:
                 options[CONF_LINKED_ADDRESS] = linked
 
+            # Persist linked MAC in both data and options so discovery
+            # exclusion works even before/without options reload quirks.
             self.hass.config_entries.async_update_entry(
                 entry,
                 title=name,
                 data=new_data,
+                options=options,
             )
             return self.async_create_entry(title="", data=options)
 
