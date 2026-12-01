@@ -25,7 +25,7 @@ Local control only — no cloud. Works with:
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
-| RGB / LED | Light | Colour commands go to the **primary** chair MAC (and the linked accessory too, if set) |
+| RGB / LED | Light | Colour commands go to the **linked accessory MAC** when set; otherwise the primary chair |
 
 ## Multiple chairs
 
@@ -41,7 +41,7 @@ Some chairs expose a second ECBLE radio for lighting / extras (different MAC, sa
 
 1. Open the chair entry → **Configure**
 2. Set **Linked accessory MAC** (pick from discovery or paste, e.g. `DC:32:62:51:3A:25`)
-3. Motors / massage / heat / memory stay on the primary MAC; RGB commands go to the linked MAC
+3. Motors / massage / heat / memory stay on the primary MAC; **RGB goes to the linked MAC**
 4. Both radios appear as **one** Home Assistant device
 
 Do not add the accessory MAC as its own integration entry — link it on the chair instead.

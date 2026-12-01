@@ -1,4 +1,4 @@
-"""RGB light entity for chair LED / linked accessory radio."""
+"""RGB light entity — prefers linked accessory MAC when configured."""
 
 from __future__ import annotations
 
@@ -39,16 +39,15 @@ async def async_setup_entry(
     entry: SCSPoltroneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up RGB light (targets primary + linked accessory when present)."""
+    """Set up RGB light on the chair device."""
     async_add_entities([SCSPoltroneRGBLight(entry.runtime_data)])
 
 
 class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
     """Chair RGB / LED.
 
-    Poltrone keeps one GATT session for motors and RGB, so colour commands are
-    sent to the primary chair radio. When a linked accessory MAC is configured,
-    the same sequence is also sent there (covers split-radio setups).
+    When a linked accessory MAC is set, colour commands go there (the extra
+    ECBLE radio). Otherwise they go to the primary chair radio.
     """
 
     _attr_name = "RGB"
@@ -56,24 +55,24 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
     _attr_color_mode = ColorMode.RGB
 
     def __init__(self, device: SCSPoltroneDevice) -> None:
-        # Entity client handle is primary; turn_on/off may also use accessory.
-        super().__init__(device, device.primary)
+        client = device.accessory or device.primary
+        super().__init__(device, client)
         self._attr_unique_id = f"{device.address}_rgb"
         self._attr_is_on = False
-        self._attr_brightness = 128
-        self._attr_rgb_color = (204, 204, 204)
+        self._attr_brightness = 200
+        self._attr_rgb_color = (0, 0, 204)
 
     def _targets(self) -> list[SCSPoltroneClient]:
-        clients = [self._device.primary]
+        # Prefer linked accessory for RGB; fall back to primary.
         if self._device.accessory is not None:
-            clients.append(self._device.accessory)
-        return clients
+            return [self._device.accessory]
+        return [self._device.primary]
 
     async def _send_all(self, commands: list[tuple[int, int]]) -> None:
         errors: list[str] = []
         for client in self._targets():
             try:
-                await client.async_send_ctrls(commands, gap=0.12)
+                await client.async_send_ctrls(commands, gap=0.15)
             except BleakError as err:
                 _LOGGER.warning(
                     "RGB command failed on %s: %s", client.address, err
@@ -85,22 +84,16 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
             )
 
     async def async_turn_on(self, **kwargs) -> None:
-        """Enable LED mode, set colour, apply — matching Poltrone NewRGBActivity."""
+        """Enable LED, set colour, apply (validated against Poltrone + live GATT)."""
         if ATTR_RGB_COLOR in kwargs:
             self._attr_rgb_color = kwargs[ATTR_RGB_COLOR]
         if ATTR_BRIGHTNESS in kwargs:
             self._attr_brightness = kwargs[ATTR_BRIGHTNESS]
 
-        rgb = self._attr_rgb_color or (204, 204, 204)
-        brightness = self._attr_brightness or 128
+        rgb = self._attr_rgb_color or (0, 0, 204)
+        brightness = self._attr_brightness or 200
         param = pack_rgb_param(rgb, brightness)
 
-        # Sequence derived from sofa LED resume + NewRGBActivity colour apply:
-        # 1) simple LED on (1281)
-        # 2) enable RGB path (4133 / param 4162) as sofa UI does after RGB screen
-        # 3) set colour (4162)
-        # 4) apply colour (4163)
-        # 5) follow-up (4133 / param 4163) as NewRGBActivity.s3()
         commands = [
             (CTRL_RGB_SIMPLE_ON, 0),
             (CTRL_RGB_FOLLOWUP, CTRL_RGB_SET),

@@ -5,11 +5,17 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.4.2] - 2026-12-01
+
+### Fixed
+- RGB commands target the **linked accessory MAC** when configured (chair primary kept for motors)
+- RGB sequence/gaps aligned with live GATT writes from the laptop BLE tool
+
 ## [0.4.1] - 2026-12-01
 
 ### Fixed
 - RGB turn-on sequence now matches Poltrone (LED on + enable + set + apply)
-- RGB commands are sent to the **primary chair MAC** as well as any linked accessory (app uses the same GATT session as motors)
+- RGB commands are sent to the primary chair MAC as well as any linked accessory
 
 ## [0.4.0] - 2026-12-01
 

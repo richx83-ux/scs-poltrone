@@ -54,9 +54,13 @@ def test_handshake_packet() -> None:
 def test_rgb_param_packing() -> None:
     # red 0xCC0000 at brightness 0x1E -> 0xCC00001E
     assert pack_rgb_param((204, 0, 0), 30) == 0xCC00001E
+    # blue 0x0000CC at brightness 0xC8 -> 0x0000CCC8
+    assert pack_rgb_param((0, 0, 204), 200) == 0x0000CCC8
 
 
 def test_rgb_set_packet() -> None:
     param = pack_rgb_param((204, 0, 0), 30)
     assert encode_control(0x10, CTRL_RGB_SET, param).hex() == "100142101e0000cc"
     assert encode_control(0x11, CTRL_RGB_APPLY, param).hex() == "110143101e0000cc"
+    blue = pack_rgb_param((0, 0, 204), 200)
+    assert encode_control(0x12, CTRL_RGB_SET, blue).hex() == "12014210c8cc0000"
