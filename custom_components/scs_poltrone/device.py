@@ -9,7 +9,14 @@ from homeassistant.const import CONF_ADDRESS, CONF_NAME
 from homeassistant.helpers.device_registry import DeviceInfo, format_mac
 
 from .ble import SCSPoltroneClient
-from .const import CONF_LINKED_ADDRESS, DOMAIN
+from .const import (
+    CONF_LINKED_ADDRESS,
+    CONF_MOTION_SECONDS,
+    DEFAULT_MOTION_SECONDS,
+    DOMAIN,
+    MOTION_SECONDS_MAX,
+    MOTION_SECONDS_MIN,
+)
 
 
 @dataclass(slots=True)
@@ -21,6 +28,7 @@ class SCSPoltroneDevice:
     address: str
     linked_address: str | None
     name: str
+    motion_seconds: int = DEFAULT_MOTION_SECONDS
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -80,6 +88,18 @@ def entry_name(entry: ConfigEntry) -> str:
         or entry.title
         or address
     )
+
+
+def entry_motion_seconds(entry: ConfigEntry) -> int:
+    """Motor open/close transmit duration in seconds (options, then data, then default)."""
+    raw = entry.options.get(CONF_MOTION_SECONDS)
+    if raw in (None, ""):
+        raw = entry.data.get(CONF_MOTION_SECONDS)
+    try:
+        value = int(raw) if raw not in (None, "") else DEFAULT_MOTION_SECONDS
+    except (TypeError, ValueError):
+        value = DEFAULT_MOTION_SECONDS
+    return max(MOTION_SECONDS_MIN, min(MOTION_SECONDS_MAX, value))
 
 
 def used_addresses(

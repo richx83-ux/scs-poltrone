@@ -18,7 +18,7 @@ Local control only — no cloud. Works with:
 
 | Control | Entity | Notes |
 |---------|--------|--------|
-| All open / close | Cover | Hold-style: open/close starts motion, stop ends it |
+| All open / close | Cover | Pulses for configured seconds, then STOP |
 | Footrest | Cover | Up / down + stop |
 | Headrest | Cover | Open / close + stop |
 | Lumbar | Cover | Open / close + stop |
@@ -45,6 +45,16 @@ Some chairs expose a second ECBLE radio for lighting / extras (different MAC, sa
 4. Both radios appear as **one** Home Assistant device
 
 Do not add the accessory MAC as its own integration entry — link it on the chair instead.
+
+### Motor pulse duration
+
+Cover open/close sends the motor command for a fixed number of seconds, then STOP.
+
+1. Settings → Devices & services → **SCS Poltrone** → your chair → **Configure**
+2. Set **Motor pulse duration (seconds)** (1–30; default **12**)
+3. Raise toward 10–15 if full recliner travel stops short; lower if moves overshoot
+
+You can still press the cover **Stop** entity/service early to end motion.
 
 Target a specific chair by using that device’s entities
 (for example `button.living_room_memory_1`, `light.living_room_rgb`).

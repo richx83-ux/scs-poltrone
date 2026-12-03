@@ -22,13 +22,17 @@ from homeassistant.helpers.device_registry import format_mac
 
 from .const import (
     CONF_LINKED_ADDRESS,
+    CONF_MOTION_SECONDS,
     DOMAIN,
     LOCAL_NAME_STARTSWITH,
+    MOTION_SECONDS_MAX,
+    MOTION_SECONDS_MIN,
     SERVICE_UUID,
 )
 from .device import (
     entry_address,
     entry_linked_address,
+    entry_motion_seconds,
     entry_name,
     normalize_mac,
     used_addresses,
@@ -78,7 +82,7 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
     @staticmethod
     @callback
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
-        """Return the options flow for name + linked accessory MAC."""
+        """Return the options flow for name, linked MAC, and motor pulse duration."""
         return SCSPoltroneOptionsFlow()
 
     async def async_step_bluetooth(
@@ -243,7 +247,7 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class SCSPoltroneOptionsFlow(OptionsFlow):
-    """Rename a chair and link an accessory MAC for RGB / extras."""
+    """Rename a chair, link an accessory MAC, and set motor pulse duration."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -253,6 +257,7 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         address = entry_address(entry)
         current_name = entry_name(entry)
         current_linked = entry_linked_address(entry) or LINKED_NONE
+        current_motion = entry_motion_seconds(entry)
 
         claimed = used_addresses(
             list(self.hass.config_entries.async_entries(DOMAIN)),
@@ -283,19 +288,34 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
                     return self.async_show_form(
                         step_id="init",
                         data_schema=self._schema(
-                            current_name, current_linked, choices
+                            current_name, current_linked, current_motion, choices
                         ),
                         errors={CONF_LINKED_ADDRESS: "address_in_use"},
                         description_placeholders={"address": address},
                     )
 
-            new_data = {**entry.data, CONF_NAME: name}
+            try:
+                motion_seconds = int(user_input.get(CONF_MOTION_SECONDS, current_motion))
+            except (TypeError, ValueError):
+                motion_seconds = current_motion
+            motion_seconds = max(
+                MOTION_SECONDS_MIN, min(MOTION_SECONDS_MAX, motion_seconds)
+            )
+
+            new_data = {
+                **entry.data,
+                CONF_NAME: name,
+                CONF_MOTION_SECONDS: motion_seconds,
+            }
             if linked:
                 new_data[CONF_LINKED_ADDRESS] = linked
             else:
                 new_data.pop(CONF_LINKED_ADDRESS, None)
 
-            options: dict[str, Any] = {CONF_NAME: name}
+            options: dict[str, Any] = {
+                CONF_NAME: name,
+                CONF_MOTION_SECONDS: motion_seconds,
+            }
             if linked:
                 options[CONF_LINKED_ADDRESS] = linked
 
@@ -311,7 +331,9 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
 
         return self.async_show_form(
             step_id="init",
-            data_schema=self._schema(current_name, current_linked, choices),
+            data_schema=self._schema(
+                current_name, current_linked, current_motion, choices
+            ),
             description_placeholders={"address": address},
         )
 
@@ -319,6 +341,7 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
     def _schema(
         current_name: str,
         current_linked: str,
+        current_motion: int,
         choices: dict[str, str],
     ) -> vol.Schema:
         default_linked = current_linked if current_linked in choices else LINKED_NONE
@@ -329,5 +352,11 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
                     choices
                 ),
                 vol.Optional("linked_address_manual"): str,
+                vol.Required(
+                    CONF_MOTION_SECONDS, default=current_motion
+                ): vol.All(
+                    vol.Coerce(int),
+                    vol.Range(min=MOTION_SECONDS_MIN, max=MOTION_SECONDS_MAX),
+                ),
             }
         )

@@ -45,11 +45,12 @@
     "step": {
       "init": {
         "title": "Chair settings",
-        "description": "Primary radio {address}. Link a second ECBLE MAC so it stays on the same chair device (RGB still targets the primary; accessory is best-effort). Linked MACs cannot be added as a separate chair.",
+        "description": "Primary radio {address}. Link a second ECBLE MAC so it stays on the same chair device (RGB still targets the primary; accessory is best-effort). Linked MACs cannot be added as a separate chair. Motor pulse duration is how long open/close transmits before STOP (full travel is often 10–15 seconds).",
         "data": {
           "name": "Name",
           "linked_address": "Linked accessory MAC",
-          "linked_address_manual": "Or paste accessory MAC"
+          "linked_address_manual": "Or paste accessory MAC",
+          "motion_seconds": "Motor pulse duration (seconds)"
         }
       }
     },

@@ -26,7 +26,6 @@ from .const import (
     CTRL_LUMBAR_CLOSE,
     CTRL_LUMBAR_OPEN,
     CTRL_STOP,
-    DEFAULT_MOTION_SECONDS,
 )
 from .device import SCSPoltroneDevice
 from .entity import SCSPoltroneEntity
@@ -77,11 +76,11 @@ class SCSPoltroneCover(SCSPoltroneEntity, CoverEntity):
         self._attr_unique_id = f"{device.address}_{motor.key}"
 
     async def async_open_cover(self, **kwargs) -> None:
-        """Open / raise this motor for the default pulse duration."""
+        """Open / raise this motor for the configured pulse duration."""
         await self._pulse(self._motor.open_ctrl)
 
     async def async_close_cover(self, **kwargs) -> None:
-        """Close / lower this motor for the default pulse duration."""
+        """Close / lower this motor for the configured pulse duration."""
         await self._pulse(self._motor.close_ctrl)
 
     async def async_stop_cover(self, **kwargs) -> None:
@@ -93,6 +92,8 @@ class SCSPoltroneCover(SCSPoltroneEntity, CoverEntity):
 
     async def _pulse(self, ctrl: int) -> None:
         try:
-            await self._client.async_pulse(ctrl, DEFAULT_MOTION_SECONDS, CTRL_STOP)
+            await self._client.async_pulse(
+                ctrl, float(self._device.motion_seconds), CTRL_STOP
+            )
         except BleakError as err:
             raise HomeAssistantError(f"Failed to move {self.name}: {err}") from err

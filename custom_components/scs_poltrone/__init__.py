@@ -10,7 +10,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .ble import SCSPoltroneClient
-from .device import SCSPoltroneDevice, entry_address, entry_linked_address, entry_name
+from .device import (
+    SCSPoltroneDevice,
+    entry_address,
+    entry_linked_address,
+    entry_motion_seconds,
+    entry_name,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,6 +35,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     address = entry_address(entry)
     linked = entry_linked_address(entry)
     name = entry_name(entry)
+    motion_seconds = entry_motion_seconds(entry)
 
     primary = SCSPoltroneClient(hass, address, name)
     accessory = (
@@ -49,6 +56,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
         address=address,
         linked_address=linked,
         name=name,
+        motion_seconds=motion_seconds,
     )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -61,5 +69,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> None:
-    """Reload when options/data change (name or linked accessory MAC)."""
+    """Reload when options/data change (name, linked MAC, or motion seconds)."""
     await hass.config_entries.async_reload(entry.entry_id)

@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.6.0] - 2026-12-03
+
+### Added
+- Configurable **motor pulse duration** (`motion_seconds`, 1–30, default 12) via chair **Configure** options — open/close covers transmit for that many seconds before STOP (full travel is often 10–15s)
+
 ## [0.5.2] - 2026-12-01
 
 ### Fixed

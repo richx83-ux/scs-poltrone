@@ -6,6 +6,8 @@ DOMAIN = "scs_poltrone"
 
 # Optional second BLE radio for RGB / extras on the same chair
 CONF_LINKED_ADDRESS = "linked_address"
+# How long open/close motor commands transmit before STOP (seconds)
+CONF_MOTION_SECONDS = "motion_seconds"
 
 SERVICE_UUID = "6e403587-b5a3-f393-e0a9-e50e24dcca9e"
 WRITE_CHAR_UUID = "6e403588-b5a3-f393-e0a9-e50e24dcca9e"
@@ -72,5 +74,8 @@ HEAT_OPTIONS = {
     "3": CTRL_HEAT_3,
 }
 
-DEFAULT_MOTION_SECONDS = 1.0
+# Full recliner travel often needs ~10–15s of continuous transmit.
+DEFAULT_MOTION_SECONDS = 12
+MOTION_SECONDS_MIN = 1
+MOTION_SECONDS_MAX = 30
 CONNECTION_TIMEOUT = 15.0
