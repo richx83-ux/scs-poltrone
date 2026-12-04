@@ -22,12 +22,11 @@ Local control only — no cloud. Works with:
 | Footrest | Cover | Up / down + stop |
 | Headrest | Cover | Open / close + stop |
 | Lumbar | Cover | Open / close + stop |
-| Motor telemetry | Sensor + cover state | Per-axis `opening` / `closing` / `stopped` from notify frames when available, otherwise command fallback |
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
-| Shortcuts (per chair) | Button | User-defined one-press motor actions (start, hold N sec, stop) |
-| RGB / LED | Light | Linked accessory first, then primary fallback |
+| Shortcuts (shared) | Button | User-defined one-press motor actions on **every** chair |
+| RGB / LED | Light | Only when a **Linked accessory MAC** is set for that chair |
 
 ## Multiple chairs
 
@@ -37,16 +36,18 @@ Each sofa is a **separate** config entry keyed by its **primary** Bluetooth MAC.
 2. When prompted, give it a friendly name (e.g. `Living Room`, `Sofa Left`)
 3. Each chair appears as its own device with its own covers / selects / memory buttons
 
-### Linked accessory MAC (RGB / extras)
+### Linked accessory MAC (RGB)
 
 Some chairs expose a second ECBLE radio for lighting / extras (different MAC, same product family).
 
 1. Open the chair entry → **Configure**
 2. Set **Linked accessory MAC** (pick from discovery or paste, e.g. `DC:32:62:51:3A:25`)
-3. Motors / massage / heat / memory stay on the primary MAC; **RGB tries the linked MAC first**, then falls back to the primary
-4. Both radios appear as **one** Home Assistant device
+3. Motors / massage / heat / memory / shortcuts stay on the primary MAC
+4. The **RGB light entity is created only when this field is populated** for that chair
+5. Both radios appear as **one** Home Assistant device
 
 Do not add the accessory MAC as its own integration entry — link it on the chair instead.
+Clear the linked MAC to remove the RGB entity on reload.
 
 ### Motor pulse duration
 
@@ -61,19 +62,20 @@ You can still press the cover **Stop** entity/service early to end motion.
 Target a specific chair by using that device’s entities
 (for example `button.living_room_memory_1`, `light.living_room_rgb`).
 
-### Per-chair shortcut buttons
+### Shared shortcut buttons
 
-Each chair can expose up to **4 configurable shortcut buttons**.
+Shortcuts are **global**: configure them once (on any chair’s Configure UI) and the same shortcut buttons appear on **every** chair.
 
-1. Settings → Devices & services → **SCS Poltrone** → your chair → **Configure**
+1. Settings → Devices & services → **SCS Poltrone** → any chair → **Configure**
 2. Fill shortcut rows with:
    - **Name** (entity display name)
    - **Action** (`all/headrest/lumbar/footrest` open/close where applicable)
    - **Duration** (seconds, 1–30)
 3. Leave a shortcut name empty to disable that row.
+4. Save — sibling chairs reload so their shortcut buttons stay in sync.
 
-Pressing a shortcut button sends: **start action → wait configured seconds → STOP**.
-This does not change normal cover behavior or global motor pulse duration.
+Pressing a shortcut button sends: **start action → wait configured seconds → STOP** on that chair’s primary radio.
+This does not change normal cover behavior or per-chair motor pulse duration.
 
 ## Requirements
 
@@ -115,39 +117,6 @@ Reverse-engineered from Poltrone app traffic and validated on-device.
 
 Memory recall codes: `554` (Memory 1), `552` (Memory 2).  
 RGB (accessory): set `4162`, apply `4163`, follow-up `4133` — param `(rgb24 << 8) | brightness`.
-
-### Motion telemetry and position limits
-
-This integration now decodes notify payloads while motors move and maps control bytes to axis motion:
-
-- `257/258` headrest open/close
-- `261/262` lumbar open/close
-- `265/266` footrest up/down
-- `272/273` all open/close
-- `1` stop
-
-Entities exposed:
-
-- Cover state reflects `opening` / `closing` / `stopped` for each motor
-- Sensor per axis: `sensor.<chair>_<axis>_motion`
-- `sensor.<chair>_telemetry_capability` summarizes confidence:
-  - `movement_state_with_notify` when notify frames were observed
-  - `movement_state_command_fallback` when state is inferred from sent commands only
-
-Absolute numeric position (`0-100%`) is **not currently available**: no stable position byte/counter has been observed in notify payloads yet. Treat motion telemetry as direction/state feedback, not exact travel distance.
-
-### Upgrade note (existing installs)
-
-Telemetry sensors were added in `0.7.x`. Existing config entries need one integration setup cycle with the new code to create the entities:
-
-1. Update to the latest release
-2. **Restart Home Assistant** (recommended), or open each SCS Poltrone entry and click **Reload**
-3. Confirm entities exist:
-   - `sensor.<chair>_all_motion`
-   - `sensor.<chair>_footrest_motion`
-   - `sensor.<chair>_headrest_motion`
-   - `sensor.<chair>_lumbar_motion`
-   - `sensor.<chair>_telemetry_capability`
 
 ## Quality scale
 

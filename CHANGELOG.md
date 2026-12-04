@@ -5,35 +5,39 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.4] - 2026-12-04
+
+### Removed
+- Motor telemetry approach aborted: motion/telemetry sensors, notify-based movement state on covers, and related platform/docs are gone (entities that stayed `unknown` are no longer created)
+- After upgrade, remove any leftover `*_motion` / `telemetry_capability` entities in Home Assistant if they remain unavailable
+
+### Added
+- **Shared/global shortcuts store**: shortcuts configured on any chair apply to **all** chairs (Configure UI unchanged)
+
+### Changed
+- RGB light entity is created **only when Linked accessory MAC is populated** for that chair
+- Manifest version `0.7.4`
+
 ## [0.7.3] - 2026-12-04
 
 ### Fixed
-- Regressed startup crash in 0.7.2: `SCSPoltroneDevice` now declares its telemetry listener storage as a dataclass field compatible with `slots=True` (`_listeners`), fixing setup for all config entries
+- Regressed startup crash in 0.7.2: `SCSPoltroneDevice` telemetry listener storage (`_listeners`) compatible with `slots=True`
 
 ## [0.7.2] - 2026-12-04
 
-### Changed
-- Release bump to `0.7.2` for telemetry rollout stabilization
+### Added
+- Experimental motor telemetry sensors and notify parsing (later removed in 0.7.4)
 
 ## [0.7.1] - 2026-12-04
 
-### Fixed
-- Added config-entry migration to version 2 so existing installs reliably reload with the telemetry sensor platform after upgrade
-- Clarified upgrade path for existing entries: restart Home Assistant (or reload each SCS Poltrone entry) to materialize new telemetry entities
+### Changed
+- Release alignment after per-chair shortcut feature; config-entry migration for platform reload
 
 ## [0.7.0] - 2026-12-04
 
 ### Added
-- Motor telemetry model and sensors:
-  - Per-axis movement state (`opening` / `closing` / `stopped`)
-  - Telemetry capability sensor showing notify-backed vs command-fallback confidence
-- Notify payload decoding for movement control frames (`257/258`, `261/262`, `265/266`, `272/273`, `1`)
-
-### Changed
-- Cover entities now expose movement state attributes and update live from notifications when present
-
-### Notes
-- Absolute numeric position is still unavailable: current notify payloads do not expose a stable position byte/counter
+- Configurable **shortcut buttons** in Configure options (up to 4), each with name, action, and duration
+- Shortcut buttons execute in one press: start action, hold for configured duration, then STOP
 
 ## [0.6.0] - 2026-12-03
 

@@ -16,8 +16,8 @@ from .device import (
     entry_linked_address,
     entry_motion_seconds,
     entry_name,
-    entry_shortcuts,
 )
+from .shortcuts import async_get_shortcuts_store
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -26,10 +26,15 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.BUTTON,
     Platform.LIGHT,
-    Platform.SENSOR,
 ]
 
 type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]
+
+
+async def async_setup(hass: HomeAssistant, config: dict) -> bool:
+    """Set up the SCS Poltrone domain (shared shortcut store)."""
+    await async_get_shortcuts_store(hass)
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> bool:
@@ -38,7 +43,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     linked = entry_linked_address(entry)
     name = entry_name(entry)
     motion_seconds = entry_motion_seconds(entry)
-    shortcuts = entry_shortcuts(entry)
+    store = await async_get_shortcuts_store(hass)
+    shortcuts = store.shortcuts
 
     primary = SCSPoltroneClient(hass, address, name)
     accessory = (
@@ -68,16 +74,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate old config entries to the latest schema version."""
-    if entry.version == 1:
+    """Migrate old config entries (no-op schema bump after telemetry abort)."""
+    if entry.version < 2:
         _LOGGER.info(
-            "Migrating config entry %s from version %s to version 2 "
-            "(ensures telemetry sensor platform loads after reload)",
+            "Migrating config entry %s from version %s to version 2",
             entry.entry_id,
             entry.version,
         )
         hass.config_entries.async_update_entry(entry, version=2)
-
     return True
 
 
@@ -87,5 +91,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry)
 
 
 async def async_reload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> None:
-    """Reload when options/data change (name, linked MAC, or motion seconds)."""
+    """Reload when options/data change (name, linked MAC, motion, or shortcuts)."""
     await hass.config_entries.async_reload(entry.entry_id)

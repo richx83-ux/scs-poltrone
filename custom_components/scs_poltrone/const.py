@@ -8,7 +8,7 @@ DOMAIN = "scs_poltrone"
 CONF_LINKED_ADDRESS = "linked_address"
 # How long open/close motor commands transmit before STOP (seconds)
 CONF_MOTION_SECONDS = "motion_seconds"
-# Optional per-chair shortcut buttons (name/action/duration)
+# Shared shortcut buttons (name/action/duration) — domain storage key / legacy entry key
 CONF_SHORTCUTS = "shortcuts"
 
 SERVICE_UUID = "6e403587-b5a3-f393-e0a9-e50e24dcca9e"

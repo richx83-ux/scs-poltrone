@@ -45,7 +45,7 @@
     "step": {
       "init": {
         "title": "Chair settings",
-        "description": "Primary radio {address}. Link a second ECBLE MAC so it stays on the same chair device (RGB still targets the primary; accessory is best-effort). Linked MACs cannot be added as a separate chair. Motor pulse duration is how long open/close transmits before STOP (full travel is often 10–15 seconds). You can also configure up to 4 one-press shortcuts (name + action + duration). Empty shortcut names are ignored.",
+        "description": "Primary radio {address}. Link a second ECBLE MAC for RGB (the RGB light appears only when a linked MAC is set). Linked MACs cannot be added as a separate chair. Motor pulse duration is how long open/close transmits before STOP (full travel is often 10–15 seconds). Shortcuts are shared across all chairs — configure up to 4 (name + action + duration) here and they appear on every chair. Empty shortcut names are ignored.",
         "data": {
           "name": "Name",
           "linked_address": "Linked accessory MAC",
@@ -68,7 +68,7 @@
     },
     "error": {
       "address_in_use": "That MAC is already used by another chair or link.",
-      "duplicate_shortcut_names": "Shortcut names must be unique per chair."
+      "duplicate_shortcut_names": "Shortcut names must be unique."
     }
   }
 }

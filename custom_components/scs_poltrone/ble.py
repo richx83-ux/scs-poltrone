@@ -54,9 +54,7 @@ class SCSPoltroneClient:
         return device
 
     async def _with_client(
-        self,
-        action: Callable[[BleakClientWithServiceCache], Any],
-        notify_callback: Callable[[bytes], None] | None = None,
+        self, action: Callable[[BleakClientWithServiceCache], Any]
     ) -> Any:
         """Open a short-lived GATT connection, run action, disconnect."""
         async with self._lock:
@@ -71,11 +69,7 @@ class SCSPoltroneClient:
             try:
                 # Enable notifications like the vendor app (best-effort).
                 try:
-                    def _notify_handler(_: Any, payload: bytearray) -> None:
-                        if notify_callback is not None:
-                            notify_callback(bytes(payload))
-
-                    await client.start_notify(NOTIFY_CHAR_UUID, _notify_handler)
+                    await client.start_notify(NOTIFY_CHAR_UUID, lambda *_: None)
                 except BleakError as err:
                     _LOGGER.debug("%s: notify enable skipped: %s", self.address, err)
 
@@ -99,12 +93,7 @@ class SCSPoltroneClient:
                 except BleakError:
                     pass
 
-    async def async_send_ctrl(
-        self,
-        ctrl: int,
-        param: int = 0,
-        notify_callback: Callable[[bytes], None] | None = None,
-    ) -> None:
+    async def async_send_ctrl(self, ctrl: int, param: int = 0) -> None:
         """Write a single control command (optional 32-bit param)."""
 
         async def _write(client: BleakClientWithServiceCache) -> None:
@@ -112,14 +101,13 @@ class SCSPoltroneClient:
             _LOGGER.debug("%s: write %s", self.address, payload.hex())
             await client.write_gatt_char(WRITE_CHAR_UUID, payload, response=False)
 
-        await self._with_client(_write, notify_callback=notify_callback)
+        await self._with_client(_write)
 
     async def async_send_ctrls(
         self,
         commands: list[tuple[int, int]],
         gap: float = 0.1,
         cmd_type: int = CMD_TYPE_CONTROL,
-        notify_callback: Callable[[bytes], None] | None = None,
     ) -> None:
         """Write several control commands on one connection."""
 
@@ -133,15 +121,9 @@ class SCSPoltroneClient:
                 if gap and index < len(commands) - 1:
                     await asyncio.sleep(gap)
 
-        await self._with_client(_write, notify_callback=notify_callback)
+        await self._with_client(_write)
 
-    async def async_pulse(
-        self,
-        ctrl: int,
-        seconds: float,
-        stop_ctrl: int,
-        notify_callback: Callable[[bytes], None] | None = None,
-    ) -> None:
+    async def async_pulse(self, ctrl: int, seconds: float, stop_ctrl: int) -> None:
         """Start a motor command, wait, then send stop."""
 
         async def _pulse(client: BleakClientWithServiceCache) -> None:
@@ -159,4 +141,4 @@ class SCSPoltroneClient:
                 response=False,
             )
 
-        await self._with_client(_pulse, notify_callback=notify_callback)
+        await self._with_client(_pulse)
