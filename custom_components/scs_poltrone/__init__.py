@@ -25,6 +25,7 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.BUTTON,
     Platform.LIGHT,
+    Platform.SENSOR,
 ]
 
 type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]

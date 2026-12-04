@@ -5,6 +5,20 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.0] - 2026-12-04
+
+### Added
+- Motor telemetry model and sensors:
+  - Per-axis movement state (`opening` / `closing` / `stopped`)
+  - Telemetry capability sensor showing notify-backed vs command-fallback confidence
+- Notify payload decoding for movement control frames (`257/258`, `261/262`, `265/266`, `272/273`, `1`)
+
+### Changed
+- Cover entities now expose movement state attributes and update live from notifications when present
+
+### Notes
+- Absolute numeric position is still unavailable: current notify payloads do not expose a stable position byte/counter
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

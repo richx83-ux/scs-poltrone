@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Callable
+from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
@@ -17,6 +18,7 @@ from .const import (
     MOTION_SECONDS_MAX,
     MOTION_SECONDS_MIN,
 )
+from .telemetry import TelemetryState
 
 
 @dataclass(slots=True)
@@ -29,6 +31,25 @@ class SCSPoltroneDevice:
     linked_address: str | None
     name: str
     motion_seconds: int = DEFAULT_MOTION_SECONDS
+    telemetry: TelemetryState = field(default_factory=TelemetryState)
+
+    def __post_init__(self) -> None:
+        self._listeners: list[Callable[[], None]] = []
+
+    def register_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Register a callback invoked when telemetry changes."""
+        self._listeners.append(listener)
+
+        def _unsubscribe() -> None:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+
+        return _unsubscribe
+
+    def notify_listeners(self) -> None:
+        """Notify all telemetry listeners."""
+        for listener in tuple(self._listeners):
+            listener()
 
     @property
     def device_info(self) -> DeviceInfo:
