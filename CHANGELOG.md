@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.0] - 2026-12-04
+
+### Added
+- **Lovelace chair card** shipped with the integration (`custom:scs-poltrone-chair-card`)
+- Interactive side-view recliner with tappable headrest / lumbar / full seat / footrest zones (open/close)
+- Memory 1, Memory 2, Stop, and optional RGB swatches when a light entity is configured
+- Card editor: pick a SCS Poltrone **device** to auto-map entities, or set covers / memory / light manually
+- Frontend resource auto-registered on integration setup (`/scs_poltrone/scs-poltrone-chair-card.js`)
+
+### Changed
+- Manifest version `0.8.0`; dependencies now include `frontend`, `http`, and `lovelace`
+
 ## [0.7.6] - 2026-12-04
 
 ### Fixed

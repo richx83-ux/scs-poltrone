@@ -30,6 +30,9 @@ def pytest_configure() -> None:
     helpers_entity = _ensure_module("homeassistant.helpers.entity_registry")
     components = _ensure_module("homeassistant.components")
     _ensure_module("homeassistant.components.bluetooth")
+    frontend = _ensure_module("homeassistant.components.frontend")
+    http = _ensure_module("homeassistant.components.http")
+    helpers_event = _ensure_module("homeassistant.helpers.event")
 
     class _ConfigEntry:  # noqa: D401
         """Stub."""
@@ -49,6 +52,14 @@ def pytest_configure() -> None:
 
         def __init__(self, *args, **kwargs) -> None:
             pass
+
+    class _StaticPathConfig:  # noqa: D401
+        """Stub matching homeassistant.components.http.StaticPathConfig."""
+
+        def __init__(self, url_path, path, cache_headers=False) -> None:
+            self.url_path = url_path
+            self.path = path
+            self.cache_headers = cache_headers
 
     def _format_mac(value: str) -> str:
         text = value.strip().lower().replace("-", ":")
@@ -71,9 +82,13 @@ def pytest_configure() -> None:
     helpers_storage.Store = _Store
     helpers_entity.async_get = lambda hass: None
     helpers_entity.async_entries_for_config_entry = lambda registry, entry_id: []
+    helpers_event.async_call_later = lambda hass, delay, action: None
+    frontend.add_extra_js_url = lambda hass, url: None
+    http.StaticPathConfig = _StaticPathConfig
     helpers.device_registry = helpers_device
     helpers.storage = helpers_storage
     helpers.entity_registry = helpers_entity
+    helpers.event = helpers_event
     ha.config_entries = sys.modules["homeassistant.config_entries"]
     ha.const = sys.modules["homeassistant.const"]
     ha.core = sys.modules["homeassistant.core"]

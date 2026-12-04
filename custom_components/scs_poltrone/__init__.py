@@ -21,6 +21,7 @@ from .device import (
     entry_motion_seconds,
     entry_name,
 )
+from .frontend import async_register_frontend
 from .shortcuts import async_get_shortcuts_store
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,8 +37,9 @@ type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]
 
 
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
-    """Set up the SCS Poltrone domain (shared shortcut store)."""
+    """Set up the SCS Poltrone domain (shared shortcut store + chair card)."""
     await async_get_shortcuts_store(hass)
+    await async_register_frontend(hass)
     return True
 
 
