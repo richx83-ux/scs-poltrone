@@ -47,7 +47,7 @@ Some chairs expose a second ECBLE radio for lighting / extras (different MAC, sa
 5. Both radios appear as **one** Home Assistant device
 
 Do not add the accessory MAC as its own integration entry — link it on the chair instead.
-Clear the linked MAC to remove the RGB entity on reload.
+Clear the linked MAC (or leave it empty) — the RGB entity is removed automatically on reload, including leftover Unavailable registry entries.
 
 ### Motor pulse duration
 
@@ -78,9 +78,10 @@ Pressing a shortcut button sends: **start action → wait configured seconds →
 This does not change normal cover behavior or per-chair motor pulse duration.
 
 
-### Upgrade note (0.7.5)
+### Upgrade notes
 
-Updating to **0.7.5** (or reloading each SCS Poltrone entry) automatically removes leftover Unavailable telemetry sensors from earlier 0.7.2/0.7.3 builds (`*_motion`, `telemetry_capability`).
+- **0.7.5:** Reloading (or updating) automatically removes leftover Unavailable telemetry sensors from earlier 0.7.2/0.7.3 builds (`*_motion`, `telemetry_capability`).
+- **0.7.6:** Chairs without a Linked accessory MAC no longer keep an RGB light. Updating/reloading (or clearing the linked MAC in Configure) removes leftover Unavailable RGB entities automatically.
 
 ## Requirements
 

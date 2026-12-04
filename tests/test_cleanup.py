@@ -1,8 +1,10 @@
-"""Tests for legacy telemetry unique-id matching."""
+"""Tests for legacy telemetry and RGB unique-id matching."""
 
 from custom_components.scs_poltrone.cleanup import (
     is_legacy_telemetry_unique_id,
+    is_rgb_unique_id,
     legacy_telemetry_unique_ids,
+    rgb_unique_id,
 )
 
 
@@ -25,3 +27,13 @@ def test_is_legacy_telemetry_unique_id() -> None:
     assert not is_legacy_telemetry_unique_id("aa:bb:cc:dd:ee:ff_all")
     assert not is_legacy_telemetry_unique_id("aa:bb:cc:dd:ee:ff_memory_1")
     assert not is_legacy_telemetry_unique_id("aa:bb:cc:dd:ee:ff_shortcut_1")
+
+
+def test_rgb_unique_id() -> None:
+    address = "aa:bb:cc:dd:ee:ff"
+    assert rgb_unique_id(address) == f"{address}_rgb"
+    assert is_rgb_unique_id(f"{address}_rgb")
+    assert not is_rgb_unique_id(f"{address}_all")
+    assert not is_rgb_unique_id(f"{address}_memory_1")
+    assert not is_rgb_unique_id(f"{address}_shortcut_1")
+    assert not is_rgb_unique_id(f"{address}_all_motion")
