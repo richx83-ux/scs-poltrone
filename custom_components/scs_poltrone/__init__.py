@@ -16,6 +16,7 @@ from .device import (
     entry_linked_address,
     entry_motion_seconds,
     entry_name,
+    entry_shortcuts,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     linked = entry_linked_address(entry)
     name = entry_name(entry)
     motion_seconds = entry_motion_seconds(entry)
+    shortcuts = entry_shortcuts(entry)
 
     primary = SCSPoltroneClient(hass, address, name)
     accessory = (
@@ -57,6 +59,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
         linked_address=linked,
         name=name,
         motion_seconds=motion_seconds,
+        shortcuts=shortcuts,
     )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.0] - 2026-12-04
+
+### Added
+- Configurable per-chair **shortcut buttons** in Configure options (up to 4 per chair), each with:
+  - display name
+  - action (`all/headrest/lumbar/footrest` open/close)
+  - duration in seconds (1–30)
+- Shortcut buttons execute in one press: start action, hold for configured duration, then STOP
+
+### Changed
+- Chair options now validate duplicate shortcut names and persist shortcut definitions per config entry
+
 ## [0.6.0] - 2026-12-03
 
 ### Added

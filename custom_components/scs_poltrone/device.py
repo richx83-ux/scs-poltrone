@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ADDRESS, CONF_NAME
@@ -12,11 +12,27 @@ from .ble import SCSPoltroneClient
 from .const import (
     CONF_LINKED_ADDRESS,
     CONF_MOTION_SECONDS,
+    CONF_SHORTCUTS,
     DEFAULT_MOTION_SECONDS,
     DOMAIN,
     MOTION_SECONDS_MAX,
     MOTION_SECONDS_MIN,
+    SHORTCUT_ACTIONS,
+    SHORTCUT_DURATION_DEFAULT,
+    SHORTCUT_DURATION_MAX,
+    SHORTCUT_DURATION_MIN,
+    SHORTCUTS_MAX,
 )
+
+
+@dataclass(frozen=True, slots=True)
+class ChairShortcut:
+    """Shortcut button configuration for one chair."""
+
+    slot: int
+    name: str
+    action: str
+    duration: int
 
 
 @dataclass(slots=True)
@@ -29,6 +45,7 @@ class SCSPoltroneDevice:
     linked_address: str | None
     name: str
     motion_seconds: int = DEFAULT_MOTION_SECONDS
+    shortcuts: list[ChairShortcut] = field(default_factory=list)
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -115,3 +132,30 @@ def used_addresses(
         if linked:
             used.add(linked)
     return used
+
+
+def entry_shortcuts(entry: ConfigEntry) -> list[ChairShortcut]:
+    """Return validated shortcut definitions from options/data."""
+    raw = entry.options.get(CONF_SHORTCUTS)
+    if raw in (None, ""):
+        raw = entry.data.get(CONF_SHORTCUTS, [])
+    if not isinstance(raw, list):
+        return []
+
+    shortcuts: list[ChairShortcut] = []
+    for idx, item in enumerate(raw[:SHORTCUTS_MAX], start=1):
+        if not isinstance(item, dict):
+            continue
+        name = str(item.get("name", "")).strip()
+        action = str(item.get("action", "")).strip()
+        if not name or action not in SHORTCUT_ACTIONS:
+            continue
+        try:
+            duration = int(item.get("duration", SHORTCUT_DURATION_DEFAULT))
+        except (TypeError, ValueError):
+            duration = SHORTCUT_DURATION_DEFAULT
+        duration = max(SHORTCUT_DURATION_MIN, min(SHORTCUT_DURATION_MAX, duration))
+        shortcuts.append(
+            ChairShortcut(slot=idx, name=name, action=action, duration=duration)
+        )
+    return shortcuts
