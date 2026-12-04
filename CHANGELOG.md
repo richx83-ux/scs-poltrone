@@ -5,6 +5,16 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.1] - 2026-12-04
+
+### Fixed
+- Chair card JS is registered from **both** `async_setup` and `async_setup_entry`, so a config-entry reload after HACS update restores `/scs_poltrone/scs-poltrone-chair-card.js` even when the domain setup path did not re-run
+- Lovelace **storage-mode** now force-loads the resource collection and creates/updates a `type: module` Dashboard Resource (WebRTC-style); `add_extra_js_url` alone was not enough for the card picker / YAML editor (“Custom element not found: scs-poltrone-chair-card”)
+- Defer resource ensure until `homeassistant_started` when setup runs before Lovelace storage is ready
+
+### Changed
+- Manifest version `0.8.1`
+
 ## [0.8.0] - 2026-12-04
 
 ### Added

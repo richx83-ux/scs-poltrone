@@ -32,6 +32,8 @@ def pytest_configure() -> None:
     _ensure_module("homeassistant.components.bluetooth")
     frontend = _ensure_module("homeassistant.components.frontend")
     http = _ensure_module("homeassistant.components.http")
+    lovelace = _ensure_module("homeassistant.components.lovelace")
+    lovelace_resources = _ensure_module("homeassistant.components.lovelace.resources")
     helpers_event = _ensure_module("homeassistant.helpers.event")
 
     class _ConfigEntry:  # noqa: D401
@@ -47,6 +49,15 @@ def pytest_configure() -> None:
     class _HomeAssistant:  # noqa: D401
         """Stub."""
 
+    class _CoreState:  # noqa: D401
+        """Stub matching homeassistant.core.CoreState."""
+
+        not_running = "not_running"
+        running = "running"
+        stopping = "stopping"
+        final_write = "final_write"
+        stopped = "stopped"
+
     class _Store:  # noqa: D401
         """Stub."""
 
@@ -60,6 +71,11 @@ def pytest_configure() -> None:
             self.url_path = url_path
             self.path = path
             self.cache_headers = cache_headers
+
+    class _ResourceStorageCollection:  # noqa: D401
+        """Stub matching lovelace ResourceStorageCollection."""
+
+        pass
 
     def _format_mac(value: str) -> str:
         text = value.strip().lower().replace("-", ":")
@@ -75,7 +91,12 @@ def pytest_configure() -> None:
     sys.modules["homeassistant.const"].CONF_ADDRESS = "address"
     sys.modules["homeassistant.const"].CONF_NAME = "name"
     sys.modules["homeassistant.core"].HomeAssistant = _HomeAssistant
+    sys.modules["homeassistant.core"].CoreState = _CoreState
+    sys.modules["homeassistant.core"].Event = object
     sys.modules["homeassistant.core"].callback = lambda f: f
+    sys.modules["homeassistant.const"].EVENT_HOMEASSISTANT_STARTED = (
+        "homeassistant_started"
+    )
     sys.modules["homeassistant.exceptions"].ConfigEntryNotReady = RuntimeError
     helpers_device.format_mac = _format_mac
     helpers_device.DeviceInfo = dict
@@ -85,6 +106,7 @@ def pytest_configure() -> None:
     helpers_event.async_call_later = lambda hass, delay, action: None
     frontend.add_extra_js_url = lambda hass, url: None
     http.StaticPathConfig = _StaticPathConfig
+    lovelace_resources.ResourceStorageCollection = _ResourceStorageCollection
     helpers.device_registry = helpers_device
     helpers.storage = helpers_storage
     helpers.entity_registry = helpers_entity
@@ -95,3 +117,7 @@ def pytest_configure() -> None:
     ha.exceptions = sys.modules["homeassistant.exceptions"]
     ha.helpers = helpers
     ha.components = components
+    components.frontend = frontend
+    components.http = http
+    components.lovelace = lovelace
+    lovelace.resources = lovelace_resources

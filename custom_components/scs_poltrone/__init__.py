@@ -39,12 +39,17 @@ type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     """Set up the SCS Poltrone domain (shared shortcut store + chair card)."""
     await async_get_shortcuts_store(hass)
+    # Register static path + Lovelace module even before any entry loads.
     await async_register_frontend(hass)
     return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> bool:
     """Set up SCS Poltrone from a config entry (one entry = one chair)."""
+    # Re-ensure frontend on every entry setup/reload (HACS update without full
+    # domain restart still restores the module resource if it was removed).
+    await async_register_frontend(hass)
+
     # Drop Unavailable leftovers from the aborted 0.7.2/0.7.3 telemetry sensors.
     async_cleanup_legacy_telemetry_entities(hass, entry)
     # Drop RGB light when Linked accessory MAC is empty (incl. after Configure clear).
