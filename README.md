@@ -27,6 +27,46 @@ Local control only — no cloud. Works with:
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
 | Shortcuts (shared) | Button | User-defined one-press motor actions on **every** chair |
 | RGB / LED | Light | Only when a **Linked accessory MAC** is set for that chair |
+| Chair card | Lovelace | Interactive diagram — included with this integration |
+
+## Lovelace chair card
+
+Updating **SCS Poltrone** via HACS also installs the bundled card. After restart (or reload), the module is registered automatically for storage-mode dashboards.
+
+### Add to a dashboard
+
+1. Edit a dashboard → **Add card** → **Custom: SCS Poltrone Chair**  
+   *(or Manual / YAML)*
+
+```yaml
+type: custom:scs-poltrone-chair-card
+device_id: YOUR_DEVICE_ID
+# optional title override:
+# name: Living Room
+```
+
+`device_id` auto-maps that chair’s covers, Memory 1/2, and RGB (when present). You can also map entities explicitly:
+
+```yaml
+type: custom:scs-poltrone-chair-card
+name: Richard
+entities:
+  cover_all: cover.richard_all
+  cover_headrest: cover.richard_headrest
+  cover_lumbar: cover.richard_lumbar
+  cover_footrest: cover.richard_footrest
+  memory_1: button.richard_memory_1
+  memory_2: button.richard_memory_2
+  light: light.richard_rgb   # omit if no linked accessory MAC
+```
+
+**YAML-mode Lovelace:** if the card does not appear after update, add the resource once:
+
+```yaml
+resources:
+  - url: /scs_poltrone/scs-poltrone-chair-card.js
+    type: module
+```
 
 ## Multiple chairs
 
@@ -80,6 +120,7 @@ This does not change normal cover behavior or per-chair motor pulse duration.
 
 ### Upgrade notes
 
+- **0.8.0:** Chair card is included with the integration — no separate frontend repository. Add `custom:scs-poltrone-chair-card` to a dashboard after update + restart.
 - **0.7.5:** Reloading (or updating) automatically removes leftover Unavailable telemetry sensors from earlier 0.7.2/0.7.3 builds (`*_motion`, `telemetry_capability`).
 - **0.7.6:** Chairs without a Linked accessory MAC no longer keep an RGB light. Updating/reloading (or clearing the linked MAC in Configure) removes leftover Unavailable RGB entities automatically.
 
