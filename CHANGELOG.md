@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.1] - 2026-12-04
+
+### Changed
+- Release alignment: published from `main` after merging per-chair shortcut feature; manifest version updated to `0.7.1`
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
