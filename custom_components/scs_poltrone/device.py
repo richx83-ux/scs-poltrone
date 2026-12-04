@@ -49,9 +49,7 @@ class SCSPoltroneDevice:
     motion_seconds: int = DEFAULT_MOTION_SECONDS
     shortcuts: list[ChairShortcut] = field(default_factory=list)
     telemetry: TelemetryState = field(default_factory=TelemetryState)
-
-    def __post_init__(self) -> None:
-        self._listeners: list[Callable[[], None]] = []
+    _listeners: list[Callable[[], None]] = field(default_factory=list, init=False)
 
     def register_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         """Register a callback invoked when telemetry changes."""

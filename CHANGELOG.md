@@ -5,6 +5,11 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.3] - 2026-12-04
+
+### Fixed
+- Regressed startup crash in 0.7.2: `SCSPoltroneDevice` now declares its telemetry listener storage as a dataclass field compatible with `slots=True` (`_listeners`), fixing setup for all config entries
+
 ## [0.7.2] - 2026-12-04
 
 ### Changed
