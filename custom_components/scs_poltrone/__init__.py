@@ -64,6 +64,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     return True
 
 
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate old config entries to the latest schema version."""
+    if entry.version == 1:
+        _LOGGER.info(
+            "Migrating config entry %s from version %s to version 2 "
+            "(ensures telemetry sensor platform loads after reload)",
+            entry.entry_id,
+            entry.version,
+        )
+        hass.config_entries.async_update_entry(entry, version=2)
+
+    return True
+
+
 async def async_unload_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

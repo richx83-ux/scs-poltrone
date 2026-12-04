@@ -121,6 +121,19 @@ Entities exposed:
 
 Absolute numeric position (`0-100%`) is **not currently available**: no stable position byte/counter has been observed in notify payloads yet. Treat motion telemetry as direction/state feedback, not exact travel distance.
 
+### Upgrade note (existing installs)
+
+Telemetry sensors were added in `0.7.x`. Existing config entries need one integration setup cycle with the new code to create the entities:
+
+1. Update to the latest release
+2. **Restart Home Assistant** (recommended), or open each SCS Poltrone entry and click **Reload**
+3. Confirm entities exist:
+   - `sensor.<chair>_all_motion`
+   - `sensor.<chair>_footrest_motion`
+   - `sensor.<chair>_headrest_motion`
+   - `sensor.<chair>_lumbar_motion`
+   - `sensor.<chair>_telemetry_capability`
+
 ## Quality scale
 
 This is a **custom** (community) integration — not part of Home Assistant Core.

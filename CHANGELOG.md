@@ -5,6 +5,12 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.1] - 2026-12-04
+
+### Fixed
+- Added config-entry migration to version 2 so existing installs reliably reload with the telemetry sensor platform after upgrade
+- Clarified upgrade path for existing entries: restart Home Assistant (or reload each SCS Poltrone entry) to materialize new telemetry entities
+
 ## [0.7.0] - 2026-12-04
 
 ### Added
