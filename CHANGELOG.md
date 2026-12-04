@@ -5,22 +5,30 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
-## [0.7.1] - 2026-12-04
+## [0.7.2] - 2026-12-04
 
 ### Changed
-- Release alignment: published from `main` after merging per-chair shortcut feature; manifest version updated to `0.7.1`
+- Release bump to `0.7.2` for telemetry rollout stabilization
+
+## [0.7.1] - 2026-12-04
+
+### Fixed
+- Added config-entry migration to version 2 so existing installs reliably reload with the telemetry sensor platform after upgrade
+- Clarified upgrade path for existing entries: restart Home Assistant (or reload each SCS Poltrone entry) to materialize new telemetry entities
 
 ## [0.7.0] - 2026-12-04
 
 ### Added
-- Configurable per-chair **shortcut buttons** in Configure options (up to 4 per chair), each with:
-  - display name
-  - action (`all/headrest/lumbar/footrest` open/close)
-  - duration in seconds (1–30)
-- Shortcut buttons execute in one press: start action, hold for configured duration, then STOP
+- Motor telemetry model and sensors:
+  - Per-axis movement state (`opening` / `closing` / `stopped`)
+  - Telemetry capability sensor showing notify-backed vs command-fallback confidence
+- Notify payload decoding for movement control frames (`257/258`, `261/262`, `265/266`, `272/273`, `1`)
 
 ### Changed
-- Chair options now validate duplicate shortcut names and persist shortcut definitions per config entry
+- Cover entities now expose movement state attributes and update live from notifications when present
+
+### Notes
+- Absolute numeric position is still unavailable: current notify payloads do not expose a stable position byte/counter
 
 ## [0.6.0] - 2026-12-03
 

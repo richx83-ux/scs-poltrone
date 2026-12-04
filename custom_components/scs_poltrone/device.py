@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from homeassistant.config_entries import ConfigEntry
@@ -23,6 +24,7 @@ from .const import (
     SHORTCUT_DURATION_MIN,
     SHORTCUTS_MAX,
 )
+from .telemetry import TelemetryState
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,6 +48,25 @@ class SCSPoltroneDevice:
     name: str
     motion_seconds: int = DEFAULT_MOTION_SECONDS
     shortcuts: list[ChairShortcut] = field(default_factory=list)
+    telemetry: TelemetryState = field(default_factory=TelemetryState)
+
+    def __post_init__(self) -> None:
+        self._listeners: list[Callable[[], None]] = []
+
+    def register_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
+        """Register a callback invoked when telemetry changes."""
+        self._listeners.append(listener)
+
+        def _unsubscribe() -> None:
+            if listener in self._listeners:
+                self._listeners.remove(listener)
+
+        return _unsubscribe
+
+    def notify_listeners(self) -> None:
+        """Notify all telemetry listeners."""
+        for listener in tuple(self._listeners):
+            listener()
 
     @property
     def device_info(self) -> DeviceInfo:

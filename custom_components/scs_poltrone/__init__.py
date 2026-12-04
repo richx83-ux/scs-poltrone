@@ -26,6 +26,7 @@ PLATFORMS: list[Platform] = [
     Platform.SELECT,
     Platform.BUTTON,
     Platform.LIGHT,
+    Platform.SENSOR,
 ]
 
 type SCSPoltroneConfigEntry = ConfigEntry[SCSPoltroneDevice]
@@ -63,6 +64,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Migrate old config entries to the latest schema version."""
+    if entry.version == 1:
+        _LOGGER.info(
+            "Migrating config entry %s from version %s to version 2 "
+            "(ensures telemetry sensor platform loads after reload)",
+            entry.entry_id,
+            entry.version,
+        )
+        hass.config_entries.async_update_entry(entry, version=2)
+
     return True
 
 

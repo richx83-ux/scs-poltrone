@@ -22,6 +22,7 @@ Local control only — no cloud. Works with:
 | Footrest | Cover | Up / down + stop |
 | Headrest | Cover | Open / close + stop |
 | Lumbar | Cover | Open / close + stop |
+| Motor telemetry | Sensor + cover state | Per-axis `opening` / `closing` / `stopped` from notify frames when available, otherwise command fallback |
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
@@ -114,6 +115,39 @@ Reverse-engineered from Poltrone app traffic and validated on-device.
 
 Memory recall codes: `554` (Memory 1), `552` (Memory 2).  
 RGB (accessory): set `4162`, apply `4163`, follow-up `4133` — param `(rgb24 << 8) | brightness`.
+
+### Motion telemetry and position limits
+
+This integration now decodes notify payloads while motors move and maps control bytes to axis motion:
+
+- `257/258` headrest open/close
+- `261/262` lumbar open/close
+- `265/266` footrest up/down
+- `272/273` all open/close
+- `1` stop
+
+Entities exposed:
+
+- Cover state reflects `opening` / `closing` / `stopped` for each motor
+- Sensor per axis: `sensor.<chair>_<axis>_motion`
+- `sensor.<chair>_telemetry_capability` summarizes confidence:
+  - `movement_state_with_notify` when notify frames were observed
+  - `movement_state_command_fallback` when state is inferred from sent commands only
+
+Absolute numeric position (`0-100%`) is **not currently available**: no stable position byte/counter has been observed in notify payloads yet. Treat motion telemetry as direction/state feedback, not exact travel distance.
+
+### Upgrade note (existing installs)
+
+Telemetry sensors were added in `0.7.x`. Existing config entries need one integration setup cycle with the new code to create the entities:
+
+1. Update to the latest release
+2. **Restart Home Assistant** (recommended), or open each SCS Poltrone entry and click **Reload**
+3. Confirm entities exist:
+   - `sensor.<chair>_all_motion`
+   - `sensor.<chair>_footrest_motion`
+   - `sensor.<chair>_headrest_motion`
+   - `sensor.<chair>_lumbar_motion`
+   - `sensor.<chair>_telemetry_capability`
 
 ## Quality scale
 
