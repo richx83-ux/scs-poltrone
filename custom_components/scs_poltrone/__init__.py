@@ -10,6 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .ble import SCSPoltroneClient
+from .cleanup import async_cleanup_legacy_telemetry_entities
 from .device import (
     SCSPoltroneDevice,
     entry_address,
@@ -39,6 +40,9 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:
 
 async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) -> bool:
     """Set up SCS Poltrone from a config entry (one entry = one chair)."""
+    # Drop Unavailable leftovers from the aborted 0.7.2/0.7.3 telemetry sensors.
+    async_cleanup_legacy_telemetry_entities(hass, entry)
+
     address = entry_address(entry)
     linked = entry_linked_address(entry)
     name = entry_name(entry)
@@ -74,14 +78,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate old config entries (no-op schema bump after telemetry abort)."""
-    if entry.version < 2:
+    """Migrate old config entries and purge legacy telemetry entities."""
+    if entry.version < 3:
         _LOGGER.info(
-            "Migrating config entry %s from version %s to version 2",
+            "Migrating config entry %s from version %s to version 3 "
+            "(telemetry entity registry cleanup)",
             entry.entry_id,
             entry.version,
         )
-        hass.config_entries.async_update_entry(entry, version=2)
+        async_cleanup_legacy_telemetry_entities(hass, entry)
+        hass.config_entries.async_update_entry(entry, version=3)
     return True
 
 

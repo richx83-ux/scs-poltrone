@@ -79,7 +79,7 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
     stays on the same HA device — and must not be addable as another chair.
     """
 
-    VERSION = 2
+    VERSION = 3
 
     def __init__(self) -> None:
         self._discovery: BluetoothServiceInfoBleak | None = None

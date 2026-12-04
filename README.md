@@ -77,6 +77,11 @@ Shortcuts are **global**: configure them once (on any chair’s Configure UI) an
 Pressing a shortcut button sends: **start action → wait configured seconds → STOP** on that chair’s primary radio.
 This does not change normal cover behavior or per-chair motor pulse duration.
 
+
+### Upgrade note (0.7.5)
+
+Updating to **0.7.5** (or reloading each SCS Poltrone entry) automatically removes leftover Unavailable telemetry sensors from earlier 0.7.2/0.7.3 builds (`*_motion`, `telemetry_capability`).
+
 ## Requirements
 
 - Home Assistant 2024.1+
