@@ -5,11 +5,21 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.5] - 2026-12-04
+
+### Fixed
+- On setup/migrate, automatically remove orphaned telemetry sensor entity-registry entries (`*_motion`, `*_telemetry_capability`) left Unavailable after 0.7.4
+- Also purge matching deleted-entity unique_ids so leftovers cannot linger
+
+### Changed
+- Config entry schema version bumped to `3` for the telemetry registry cleanup migration
+- Manifest version `0.7.5`
+
 ## [0.7.4] - 2026-12-04
 
 ### Removed
 - Motor telemetry approach aborted: motion/telemetry sensors, notify-based movement state on covers, and related platform/docs are gone (entities that stayed `unknown` are no longer created)
-- After upgrade, remove any leftover `*_motion` / `telemetry_capability` entities in Home Assistant if they remain unavailable
+- After upgrade, leftover `*_motion` / `telemetry_capability` entities could remain Unavailable until removed (automatic cleanup added in 0.7.5)
 
 ### Added
 - **Shared/global shortcuts store**: shortcuts configured on any chair apply to **all** chairs (Configure UI unchanged)

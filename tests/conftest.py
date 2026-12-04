@@ -27,6 +27,7 @@ def pytest_configure() -> None:
     helpers = _ensure_module("homeassistant.helpers")
     helpers_device = _ensure_module("homeassistant.helpers.device_registry")
     helpers_storage = _ensure_module("homeassistant.helpers.storage")
+    helpers_entity = _ensure_module("homeassistant.helpers.entity_registry")
     components = _ensure_module("homeassistant.components")
     _ensure_module("homeassistant.components.bluetooth")
 
@@ -68,8 +69,11 @@ def pytest_configure() -> None:
     helpers_device.format_mac = _format_mac
     helpers_device.DeviceInfo = dict
     helpers_storage.Store = _Store
+    helpers_entity.async_get = lambda hass: None
+    helpers_entity.async_entries_for_config_entry = lambda registry, entry_id: []
     helpers.device_registry = helpers_device
     helpers.storage = helpers_storage
+    helpers.entity_registry = helpers_entity
     ha.config_entries = sys.modules["homeassistant.config_entries"]
     ha.const = sys.modules["homeassistant.const"]
     ha.core = sys.modules["homeassistant.core"]
