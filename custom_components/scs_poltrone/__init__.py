@@ -10,7 +10,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
 from .ble import SCSPoltroneClient
-from .cleanup import async_cleanup_legacy_telemetry_entities
+from .cleanup import (
+    async_cleanup_legacy_telemetry_entities,
+    async_cleanup_rgb_without_linked_mac,
+)
 from .device import (
     SCSPoltroneDevice,
     entry_address,
@@ -42,6 +45,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
     """Set up SCS Poltrone from a config entry (one entry = one chair)."""
     # Drop Unavailable leftovers from the aborted 0.7.2/0.7.3 telemetry sensors.
     async_cleanup_legacy_telemetry_entities(hass, entry)
+    # Drop RGB light when Linked accessory MAC is empty (incl. after Configure clear).
+    async_cleanup_rgb_without_linked_mac(hass, entry)
 
     address = entry_address(entry)
     linked = entry_linked_address(entry)
@@ -78,7 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: SCSPoltroneConfigEntry) 
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Migrate old config entries and purge legacy telemetry entities."""
+    """Migrate old config entries and purge leftover entity registry rows."""
     if entry.version < 3:
         _LOGGER.info(
             "Migrating config entry %s from version %s to version 3 "
@@ -88,6 +93,16 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         )
         async_cleanup_legacy_telemetry_entities(hass, entry)
         hass.config_entries.async_update_entry(entry, version=3)
+
+    if entry.version < 4:
+        _LOGGER.info(
+            "Migrating config entry %s from version %s to version 4 "
+            "(RGB entity registry cleanup when no linked MAC)",
+            entry.entry_id,
+            entry.version,
+        )
+        async_cleanup_rgb_without_linked_mac(hass, entry)
+        hass.config_entries.async_update_entry(entry, version=4)
     return True
 
 

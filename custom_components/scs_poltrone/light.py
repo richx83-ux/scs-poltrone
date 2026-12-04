@@ -24,7 +24,7 @@ from .const import (
     CTRL_RGB_SIMPLE_OFF,
     CTRL_RGB_SIMPLE_ON,
 )
-from .device import SCSPoltroneDevice
+from .device import SCSPoltroneDevice, entry_linked_address
 from .entity import SCSPoltroneEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -74,6 +74,10 @@ async def async_setup_entry(
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up RGB light only when a linked accessory MAC is configured."""
+    # Gate on entry options/data as well as runtime_data so an empty Linked
+    # accessory MAC never exposes or recreates the light entity.
+    if not entry_linked_address(entry):
+        return
     device = entry.runtime_data
     if not device.linked_address or device.accessory is None:
         return

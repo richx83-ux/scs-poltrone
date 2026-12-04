@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.7.6] - 2026-12-04
+
+### Fixed
+- When **Linked accessory MAC** is empty, leftover RGB light entity-registry entries are removed automatically on setup / options reload / migrate (same pattern as 0.7.5 telemetry cleanup)
+- Clearing the linked MAC via **Configure** drops the RGB entity without manual cleanup
+
+### Changed
+- RGB create gate strengthened: light is not exposed unless linked accessory MAC is set on the config entry
+- Config entry schema version bumped to `4` for the RGB registry cleanup migration
+- Manifest version `0.7.6`
+
 ## [0.7.5] - 2026-12-04
 
 ### Fixed
