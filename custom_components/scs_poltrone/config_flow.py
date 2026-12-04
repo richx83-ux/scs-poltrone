@@ -23,17 +23,25 @@ from homeassistant.helpers.device_registry import format_mac
 from .const import (
     CONF_LINKED_ADDRESS,
     CONF_MOTION_SECONDS,
+    CONF_SHORTCUTS,
     DOMAIN,
     LOCAL_NAME_STARTSWITH,
     MOTION_SECONDS_MAX,
     MOTION_SECONDS_MIN,
+    SHORTCUT_ACTION_LABELS,
+    SHORTCUT_DURATION_DEFAULT,
+    SHORTCUT_DURATION_MAX,
+    SHORTCUT_DURATION_MIN,
+    SHORTCUTS_MAX,
     SERVICE_UUID,
 )
 from .device import (
+    ChairShortcut,
     entry_address,
     entry_linked_address,
     entry_motion_seconds,
     entry_name,
+    entry_shortcuts,
     normalize_mac,
     used_addresses,
 )
@@ -258,6 +266,7 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         current_name = entry_name(entry)
         current_linked = entry_linked_address(entry) or LINKED_NONE
         current_motion = entry_motion_seconds(entry)
+        current_shortcuts = entry_shortcuts(entry)
 
         claimed = used_addresses(
             list(self.hass.config_entries.async_entries(DOMAIN)),
@@ -288,7 +297,11 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
                     return self.async_show_form(
                         step_id="init",
                         data_schema=self._schema(
-                            current_name, current_linked, current_motion, choices
+                            current_name,
+                            current_linked,
+                            current_motion,
+                            current_shortcuts,
+                            choices,
                         ),
                         errors={CONF_LINKED_ADDRESS: "address_in_use"},
                         description_placeholders={"address": address},
@@ -301,11 +314,27 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
             motion_seconds = max(
                 MOTION_SECONDS_MIN, min(MOTION_SECONDS_MAX, motion_seconds)
             )
+            shortcuts = self._build_shortcuts(user_input)
+            names_lower = [shortcut["name"].casefold() for shortcut in shortcuts]
+            if len(names_lower) != len(set(names_lower)):
+                return self.async_show_form(
+                    step_id="init",
+                    data_schema=self._schema(
+                        current_name,
+                        current_linked,
+                        current_motion,
+                        current_shortcuts,
+                        choices,
+                    ),
+                    errors={"base": "duplicate_shortcut_names"},
+                    description_placeholders={"address": address},
+                )
 
             new_data = {
                 **entry.data,
                 CONF_NAME: name,
                 CONF_MOTION_SECONDS: motion_seconds,
+                CONF_SHORTCUTS: shortcuts,
             }
             if linked:
                 new_data[CONF_LINKED_ADDRESS] = linked
@@ -315,6 +344,7 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
             options: dict[str, Any] = {
                 CONF_NAME: name,
                 CONF_MOTION_SECONDS: motion_seconds,
+                CONF_SHORTCUTS: shortcuts,
             }
             if linked:
                 options[CONF_LINKED_ADDRESS] = linked
@@ -332,7 +362,11 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         return self.async_show_form(
             step_id="init",
             data_schema=self._schema(
-                current_name, current_linked, current_motion, choices
+                current_name,
+                current_linked,
+                current_motion,
+                current_shortcuts,
+                choices,
             ),
             description_placeholders={"address": address},
         )
@@ -342,21 +376,62 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         current_name: str,
         current_linked: str,
         current_motion: int,
+        current_shortcuts: list[ChairShortcut],
         choices: dict[str, str],
     ) -> vol.Schema:
+        shortcuts_by_slot = {shortcut.slot: shortcut for shortcut in current_shortcuts}
         default_linked = current_linked if current_linked in choices else LINKED_NONE
-        return vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=current_name): str,
-                vol.Required(CONF_LINKED_ADDRESS, default=default_linked): vol.In(
-                    choices
-                ),
-                vol.Optional("linked_address_manual"): str,
+        schema: dict[Any, Any] = {
+            vol.Required(CONF_NAME, default=current_name): str,
+            vol.Required(CONF_LINKED_ADDRESS, default=default_linked): vol.In(choices),
+            vol.Optional("linked_address_manual"): str,
+            vol.Required(CONF_MOTION_SECONDS, default=current_motion): vol.All(
+                vol.Coerce(int),
+                vol.Range(min=MOTION_SECONDS_MIN, max=MOTION_SECONDS_MAX),
+            ),
+        }
+        for slot in range(1, SHORTCUTS_MAX + 1):
+            current = shortcuts_by_slot.get(slot)
+            schema[
+                vol.Optional(
+                    f"shortcut_{slot}_name", default=current.name if current else ""
+                )
+            ] = str
+            schema[
                 vol.Required(
-                    CONF_MOTION_SECONDS, default=current_motion
-                ): vol.All(
-                    vol.Coerce(int),
-                    vol.Range(min=MOTION_SECONDS_MIN, max=MOTION_SECONDS_MAX),
-                ),
-            }
-        )
+                    f"shortcut_{slot}_action",
+                    default=current.action if current else "all_open",
+                )
+            ] = vol.In(SHORTCUT_ACTION_LABELS)
+            schema[
+                vol.Required(
+                    f"shortcut_{slot}_duration",
+                    default=(
+                        current.duration if current else SHORTCUT_DURATION_DEFAULT
+                    ),
+                )
+            ] = vol.All(
+                vol.Coerce(int),
+                vol.Range(min=SHORTCUT_DURATION_MIN, max=SHORTCUT_DURATION_MAX),
+            )
+        return vol.Schema(schema)
+
+    @staticmethod
+    def _build_shortcuts(user_input: dict[str, Any]) -> list[dict[str, Any]]:
+        shortcuts: list[dict[str, Any]] = []
+        for slot in range(1, SHORTCUTS_MAX + 1):
+            name = str(user_input.get(f"shortcut_{slot}_name", "")).strip()
+            if not name:
+                continue
+            action = str(user_input.get(f"shortcut_{slot}_action", "all_open"))
+            try:
+                duration = int(
+                    user_input.get(
+                        f"shortcut_{slot}_duration", SHORTCUT_DURATION_DEFAULT
+                    )
+                )
+            except (TypeError, ValueError):
+                duration = SHORTCUT_DURATION_DEFAULT
+            duration = max(SHORTCUT_DURATION_MIN, min(SHORTCUT_DURATION_MAX, duration))
+            shortcuts.append({"name": name, "action": action, "duration": duration})
+        return shortcuts

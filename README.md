@@ -25,6 +25,7 @@ Local control only — no cloud. Works with:
 | Massage | Select | Off / 1 / 2 / 3 |
 | Heat | Select | Off / 1 / 2 / 3 |
 | Memory 1 / 2 | Button | Recalls a position stored **on the chair** |
+| Shortcuts (per chair) | Button | User-defined one-press motor actions (start, hold N sec, stop) |
 | RGB / LED | Light | Linked accessory first, then primary fallback |
 
 ## Multiple chairs
@@ -58,6 +59,20 @@ You can still press the cover **Stop** entity/service early to end motion.
 
 Target a specific chair by using that device’s entities
 (for example `button.living_room_memory_1`, `light.living_room_rgb`).
+
+### Per-chair shortcut buttons
+
+Each chair can expose up to **4 configurable shortcut buttons**.
+
+1. Settings → Devices & services → **SCS Poltrone** → your chair → **Configure**
+2. Fill shortcut rows with:
+   - **Name** (entity display name)
+   - **Action** (`all/headrest/lumbar/footrest` open/close where applicable)
+   - **Duration** (seconds, 1–30)
+3. Leave a shortcut name empty to disable that row.
+
+Pressing a shortcut button sends: **start action → wait configured seconds → STOP**.
+This does not change normal cover behavior or global motor pulse duration.
 
 ## Requirements
 

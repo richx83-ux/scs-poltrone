@@ -8,6 +8,8 @@ DOMAIN = "scs_poltrone"
 CONF_LINKED_ADDRESS = "linked_address"
 # How long open/close motor commands transmit before STOP (seconds)
 CONF_MOTION_SECONDS = "motion_seconds"
+# Optional per-chair shortcut buttons (name/action/duration)
+CONF_SHORTCUTS = "shortcuts"
 
 SERVICE_UUID = "6e403587-b5a3-f393-e0a9-e50e24dcca9e"
 WRITE_CHAR_UUID = "6e403588-b5a3-f393-e0a9-e50e24dcca9e"
@@ -79,3 +81,30 @@ DEFAULT_MOTION_SECONDS = 12
 MOTION_SECONDS_MIN = 1
 MOTION_SECONDS_MAX = 30
 CONNECTION_TIMEOUT = 15.0
+
+SHORTCUTS_MAX = 4
+SHORTCUT_DURATION_MIN = 1
+SHORTCUT_DURATION_MAX = 30
+SHORTCUT_DURATION_DEFAULT = DEFAULT_MOTION_SECONDS
+
+SHORTCUT_ACTIONS = {
+    "all_open": CTRL_ALL_OPEN,
+    "all_close": CTRL_ALL_CLOSE,
+    "footrest_up": CTRL_FOOTREST_UP,
+    "footrest_down": CTRL_FOOTREST_DOWN,
+    "headrest_open": CTRL_HEADREST_OPEN,
+    "headrest_close": CTRL_HEADREST_CLOSE,
+    "lumbar_open": CTRL_LUMBAR_OPEN,
+    "lumbar_close": CTRL_LUMBAR_CLOSE,
+}
+
+SHORTCUT_ACTION_LABELS = {
+    "all_open": "All open",
+    "all_close": "All close",
+    "footrest_up": "Footrest up",
+    "footrest_down": "Footrest down",
+    "headrest_open": "Headrest open",
+    "headrest_close": "Headrest close",
+    "lumbar_open": "Lumbar open",
+    "lumbar_close": "Lumbar close",
+}
