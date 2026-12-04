@@ -7,8 +7,9 @@ from pathlib import Path
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers.event import async_call_later
+from homeassistant.components.lovelace.resources import ResourceStorageCollection
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, Event, HomeAssistant, callback
 
 from .const import DOMAIN
 from .manifest_version import INTEGRATION_VERSION
@@ -20,7 +21,9 @@ URL_BASE = f"/{DOMAIN}"
 CARD_FILENAME = "scs-poltrone-chair-card.js"
 CARD_URL = f"{URL_BASE}/{CARD_FILENAME}"
 
-_FRONTEND_REGISTERED = False
+_DATA_STATIC = f"{DOMAIN}_frontend_static"
+_DATA_RESOURCE = f"{DOMAIN}_frontend_resource"
+_DATA_STARTED_LISTENER = f"{DOMAIN}_frontend_started_listener"
 
 
 def card_url_with_version() -> str:
@@ -29,33 +32,62 @@ def card_url_with_version() -> str:
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
-    """Serve www/ and ensure the Lovelace module resource is present."""
-    global _FRONTEND_REGISTERED
-    if _FRONTEND_REGISTERED:
-        return
+    """Serve www/ and ensure the Lovelace module resource is present.
+
+    Safe to call from both ``async_setup`` and ``async_setup_entry``. Static
+    paths are registered once; the Lovelace module resource is re-checked so a
+    config-entry reload after a HACS update still restores a missing resource
+    without requiring a full Home Assistant restart of every panel.
+    """
     if not WWW_DIR.is_dir():
         _LOGGER.warning("Chair card www dir missing, skipping frontend: %s", WWW_DIR)
         return
 
+    await _async_register_static_path(hass)
+
+    # Lovelace resources may not be fully loadable until HA has started.
+    if hass.state != CoreState.running:
+        if not hass.data.get(_DATA_STARTED_LISTENER):
+
+            @callback
+            def _on_started(_event: Event) -> None:
+                hass.data.pop(_DATA_STARTED_LISTENER, None)
+                hass.async_create_task(_async_register_lovelace_resource(hass))
+
+            hass.data[_DATA_STARTED_LISTENER] = hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, _on_started
+            )
+        # Still inject extra JS early so the first frontend bootstrap can see it.
+        add_extra_js_url(hass, card_url_with_version())
+        return
+
+    await _async_register_lovelace_resource(hass)
+
+
+async def _async_register_static_path(hass: HomeAssistant) -> None:
+    """Expose ``www/`` under ``/scs_poltrone/`` (idempotent)."""
+    if hass.data.get(_DATA_STATIC):
+        return
     try:
         await hass.http.async_register_static_paths(
             [StaticPathConfig(URL_BASE, str(WWW_DIR), False)]
         )
     except RuntimeError:
-        # Path already registered (reload / multi-entry).
+        # Path already registered (reload / multi-entry / prior setup).
         _LOGGER.debug("Static path already registered: %s", URL_BASE)
-
-    url = card_url_with_version()
-    await _async_register_lovelace_resource(hass, url)
-    _FRONTEND_REGISTERED = True
-    _LOGGER.info("SCS Poltrone chair card registered at %s", url)
+    hass.data[_DATA_STATIC] = True
 
 
-async def _async_register_lovelace_resource(hass: HomeAssistant, url: str) -> None:
+async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
     """Add or update the module in Lovelace storage; fall back for YAML mode."""
+    url = card_url_with_version()
+
     lovelace = hass.data.get("lovelace")
     if lovelace is None:
-        _LOGGER.debug("Lovelace not ready yet; using extra JS URL only")
+        _LOGGER.warning(
+            "Lovelace not in hass.data; serving chair card via extra JS only (%s)",
+            url,
+        )
         add_extra_js_url(hass, url)
         return
 
@@ -63,29 +95,10 @@ async def _async_register_lovelace_resource(hass: HomeAssistant, url: str) -> No
     if resources is None and isinstance(lovelace, dict):
         resources = lovelace.get("resources")
 
-    mode = getattr(lovelace, "mode", None)
-    if mode is None and isinstance(lovelace, dict):
-        mode = lovelace.get("mode")
-
-    # Always load via extra JS so Chromecast/cached dashboards still see the card.
-    add_extra_js_url(hass, url)
-
-    if resources is None:
-        return
-
-    if mode != "storage":
-        _LOGGER.debug(
-            "Lovelace mode is %s — card served via extra JS; YAML users can add %s",
-            mode,
-            CARD_URL,
-        )
-        return
-
-    async def _ensure(_now=None) -> None:
-        loaded = getattr(resources, "loaded", True)
-        if not loaded:
-            async_call_later(hass, 2.0, _ensure)
-            return
+    # Storage-mode dashboards need a Dashboard Resource (type: module).
+    # add_extra_js_url alone does not appear under Settings → Dashboards →
+    # Resources and is not enough for Chromecast / some cached panels.
+    if isinstance(resources, ResourceStorageCollection):
         try:
             await resources.async_get_info()
         except Exception:  # noqa: BLE001 — storage backends vary by HA version
@@ -96,19 +109,35 @@ async def _async_register_lovelace_resource(hass: HomeAssistant, url: str) -> No
             for item in resources.async_items()
             if str(item.get("url", "")).startswith(CARD_URL)
         ]
+        updated = False
         for item in existing:
             if item.get("url") == url:
-                return
+                updated = True
+                break
             item_id = item.get("id")
-            if item_id is not None and hasattr(resources, "async_update_item"):
+            if item_id is not None:
                 await resources.async_update_item(
                     item_id, {"res_type": "module", "url": url}
                 )
-                _LOGGER.debug("Updated Lovelace resource %s -> %s", item_id, url)
-                return
+                _LOGGER.info("Updated Lovelace resource %s -> %s", item_id, url)
+                updated = True
+                break
 
-        if hasattr(resources, "async_create_item"):
+        if not updated:
             await resources.async_create_item({"res_type": "module", "url": url})
-            _LOGGER.debug("Created Lovelace resource %s", url)
+            _LOGGER.info("Created Lovelace module resource %s", url)
 
-    await _ensure()
+        # Also keep extra JS so already-open YAML/cast clients pick up the card.
+        add_extra_js_url(hass, url)
+        hass.data[_DATA_RESOURCE] = url
+        return
+
+    # YAML Lovelace mode (or unknown resource collection): global extra JS.
+    add_extra_js_url(hass, url)
+    hass.data[_DATA_RESOURCE] = url
+    _LOGGER.info(
+        "Lovelace is not storage-mode; chair card served via extra JS at %s "
+        "(YAML users can also add resources: url %s type module)",
+        url,
+        CARD_URL,
+    )

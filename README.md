@@ -31,7 +31,7 @@ Local control only — no cloud. Works with:
 
 ## Lovelace chair card
 
-Updating **SCS Poltrone** via HACS also installs the bundled card. After restart (or reload), the module is registered automatically for storage-mode dashboards.
+Updating **SCS Poltrone** via HACS also installs the bundled card. After a **Home Assistant restart** (or reloading the SCS Poltrone integration), the module is registered automatically for storage-mode dashboards as a `type: module` resource at `/scs_poltrone/scs-poltrone-chair-card.js`.
 
 ### Add to a dashboard
 
@@ -60,7 +60,18 @@ entities:
   light: light.richard_rgb   # omit if no linked accessory MAC
 ```
 
-**YAML-mode Lovelace:** if the card does not appear after update, add the resource once:
+### If you see “Custom element not found: scs-poltrone-chair-card”
+
+1. **HACS** → update **SCS Poltrone** to **0.8.1+** (confirm the version)
+2. **Restart Home Assistant** (Settings → System → Restart) — a browser refresh alone is not enough after the first install
+3. Hard-refresh the dashboard (Ctrl/Cmd+Shift+R) or clear the frontend cache
+4. Confirm the resource exists:
+   - **Storage-mode:** Settings → Dashboards → ⋮ → **Resources** →  
+     `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.1` (type **JavaScript Module**)
+   - If missing, **Add resource** → URL `/scs_poltrone/scs-poltrone-chair-card.js` → type **JavaScript Module** → create, then refresh
+5. Optional check: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — you should see the card source (not 404)
+
+**YAML-mode Lovelace:** add the resource once under your lovelace YAML:
 
 ```yaml
 resources:
