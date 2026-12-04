@@ -27,8 +27,20 @@ _DATA_STARTED_LISTENER = f"{DOMAIN}_frontend_started_listener"
 
 
 def card_url_with_version() -> str:
-    """Cache-busted URL for the chair card module."""
+    """Cache-busted URL for the Lovelace dashboard resource (module)."""
     return f"{CARD_URL}?v={INTEGRATION_VERSION}"
+
+
+def card_extra_url_with_version() -> str:
+    """Cache-busted URL for ``add_extra_js_url`` / ``extra_module_url``.
+
+    Uses a distinct query string from :func:`card_url_with_version` so the
+    browser re-evaluates the module if both the Lovelace resource and the
+    extra-module path load it. Same-URL double loads are a no-op and leave a
+    pre-polyfill ``customElements.define`` stuck in the native registry
+    (HA frontend#52960).
+    """
+    return f"{CARD_URL}?v={INTEGRATION_VERSION}&src=extra"
 
 
 async def async_register_frontend(hass: HomeAssistant) -> None:
@@ -57,8 +69,8 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
             hass.data[_DATA_STARTED_LISTENER] = hass.bus.async_listen_once(
                 EVENT_HOMEASSISTANT_STARTED, _on_started
             )
-        # Still inject extra JS early so the first frontend bootstrap can see it.
-        add_extra_js_url(hass, card_url_with_version())
+        # Extra module only (distinct URL). Lovelace resource is ensured after start.
+        add_extra_js_url(hass, card_extra_url_with_version())
         return
 
     await _async_register_lovelace_resource(hass)
@@ -70,25 +82,37 @@ async def _async_register_static_path(hass: HomeAssistant) -> None:
         return
     try:
         await hass.http.async_register_static_paths(
-            [StaticPathConfig(URL_BASE, str(WWW_DIR), False)]
+            [
+                # Prefer exact file URL (RecipeCards / browser_mod style) plus
+                # directory prefix so /scs_poltrone/<file> keeps working.
+                StaticPathConfig(CARD_URL, str(WWW_DIR / CARD_FILENAME), False),
+                StaticPathConfig(URL_BASE, str(WWW_DIR), False),
+            ]
         )
-    except RuntimeError:
+    except RuntimeError as err:
         # Path already registered (reload / multi-entry / prior setup).
-        _LOGGER.debug("Static path already registered: %s", URL_BASE)
+        _LOGGER.debug("Static path already registered (%s): %s", URL_BASE, err)
+    except Exception:  # noqa: BLE001 — never block integration setup on frontend
+        _LOGGER.exception(
+            "Failed to register chair card static path %s (card URL may 404)",
+            CARD_URL,
+        )
+        return
     hass.data[_DATA_STATIC] = True
 
 
 async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
     """Add or update the module in Lovelace storage; fall back for YAML mode."""
     url = card_url_with_version()
+    extra_url = card_extra_url_with_version()
 
     lovelace = hass.data.get("lovelace")
     if lovelace is None:
         _LOGGER.warning(
             "Lovelace not in hass.data; serving chair card via extra JS only (%s)",
-            url,
+            extra_url,
         )
-        add_extra_js_url(hass, url)
+        add_extra_js_url(hass, extra_url)
         return
 
     resources = getattr(lovelace, "resources", None)
@@ -127,17 +151,18 @@ async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
             await resources.async_create_item({"res_type": "module", "url": url})
             _LOGGER.info("Created Lovelace module resource %s", url)
 
-        # Also keep extra JS so already-open YAML/cast clients pick up the card.
-        add_extra_js_url(hass, url)
+        # Distinct query vs the dashboard resource so both paths can evaluate
+        # the module (same URL would be a browser module cache no-op).
+        add_extra_js_url(hass, extra_url)
         hass.data[_DATA_RESOURCE] = url
         return
 
     # YAML Lovelace mode (or unknown resource collection): global extra JS.
-    add_extra_js_url(hass, url)
-    hass.data[_DATA_RESOURCE] = url
+    add_extra_js_url(hass, extra_url)
+    hass.data[_DATA_RESOURCE] = extra_url
     _LOGGER.info(
         "Lovelace is not storage-mode; chair card served via extra JS at %s "
         "(YAML users can also add resources: url %s type module)",
-        url,
+        extra_url,
         CARD_URL,
     )

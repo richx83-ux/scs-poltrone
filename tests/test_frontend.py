@@ -17,10 +17,10 @@ INIT = ROOT / "custom_components" / "scs_poltrone" / "__init__.py"
 FRONTEND = ROOT / "custom_components" / "scs_poltrone" / "frontend.py"
 
 
-def test_manifest_version_is_0_8_1() -> None:
-    assert INTEGRATION_VERSION == "0.8.1"
+def test_manifest_version_is_0_8_2() -> None:
+    assert INTEGRATION_VERSION == "0.8.2"
     text = MANIFEST.read_text(encoding="utf-8")
-    assert '"version": "0.8.1"' in text
+    assert '"version": "0.8.2"' in text
     assert "lovelace" in text
     assert "frontend" in text
     assert "http" in text
@@ -31,19 +31,33 @@ def test_chair_card_bundle_exists_and_registers() -> None:
     assert CARD.is_file()
     source = CARD.read_text(encoding="utf-8")
     assert 'const CARD_TYPE = "scs-poltrone-chair-card"' in source
-    assert "customElements.define(CARD_TYPE" in source
+    assert "customElements.define" in source or "registry.define" in source
     assert "customCards" in source
     assert "Memory 1" in source
     assert "cover_headrest" in source
+    # Scoped-registry self-heal (HA 2026.8+ / frontend#52960)
+    assert "registryAtLoad" in source
+    assert 'whenDefined("home-assistant")' in source
+    assert "re-defined after customElements registry swap" in source
+    assert "class extends Ctor" in source or "class extends ScsPoltroneChairCard" in source
 
 
 def test_frontend_module_exports_url() -> None:
-    from custom_components.scs_poltrone.frontend import CARD_URL, card_url_with_version
+    from custom_components.scs_poltrone.frontend import (
+        CARD_URL,
+        card_extra_url_with_version,
+        card_url_with_version,
+    )
 
     assert CARD_URL == "/scs_poltrone/scs-poltrone-chair-card.js"
     assert card_url_with_version() == (
         f"/scs_poltrone/scs-poltrone-chair-card.js?v={INTEGRATION_VERSION}"
     )
+    # Extra-module URL must differ so browsers re-evaluate after a registry swap.
+    assert card_extra_url_with_version() == (
+        f"/scs_poltrone/scs-poltrone-chair-card.js?v={INTEGRATION_VERSION}&src=extra"
+    )
+    assert card_extra_url_with_version() != card_url_with_version()
 
 
 def test_frontend_registers_from_setup_and_setup_entry() -> None:
@@ -80,6 +94,8 @@ def test_frontend_uses_storage_collection_and_static_paths() -> None:
     assert '"res_type": "module"' in source
     assert "add_extra_js_url" in source
     assert "EVENT_HOMEASSISTANT_STARTED" in source
+    assert "card_extra_url_with_version" in source
+    assert "src=extra" in source
     # Confirm public API still exported for callers / tests.
     from custom_components.scs_poltrone import frontend as fe
 

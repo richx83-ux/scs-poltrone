@@ -873,12 +873,32 @@
     }
   }
 
-  if (!customElements.get(CARD_TYPE)) {
-    customElements.define(CARD_TYPE, ScsPoltroneChairCard);
+  /**
+   * HA 2026.8+ installs a scoped customElements registry polyfill during boot.
+   * Modules loaded via add_extra_js_url / extra_module_url can evaluate before the
+   * swap and define into the native registry. After the swap, dashboards look in
+   * the scoped registry → permanent "Custom element doesn't exist" even though
+   * the script 200'd and window.customCards lists the card (frontend#52960 / #54444).
+   *
+   * Define now, then re-define into whichever registry wins once window.customElements
+   * identity changes. Use a fresh subclass — the native registry already holds the
+   * original constructor.
+   */
+  const registryAtLoad = window.customElements;
+
+  function defineOnce(registry, name, Ctor, asSubclass) {
+    try {
+      if (registry.get(name)) return false;
+      registry.define(name, asSubclass ? class extends Ctor {} : Ctor);
+      return true;
+    } catch (err) {
+      console.error(`SCS Poltrone chair card: customElements.define(${name}) failed`, err);
+      return false;
+    }
   }
-  if (!customElements.get(EDITOR_TYPE)) {
-    customElements.define(EDITOR_TYPE, ScsPoltroneChairCardEditor);
-  }
+
+  defineOnce(registryAtLoad, CARD_TYPE, ScsPoltroneChairCard, false);
+  defineOnce(registryAtLoad, EDITOR_TYPE, ScsPoltroneChairCardEditor, false);
 
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === CARD_TYPE)) {
@@ -889,5 +909,48 @@
       preview: true,
       documentationURL: "https://github.com/richx83-ux/scs-poltrone",
     });
+  }
+
+  console.info(
+    `%c SCS-POLTRONE-CHAIR-CARD %c registered `,
+    "background:#2bb8a8;color:#fff;font-weight:700",
+    "background:transparent;color:#2bb8a8;font-weight:700"
+  );
+
+  const healDeadline = Date.now() + 60 * 1000;
+  const healTimer = window.setInterval(() => {
+    const registry = window.customElements;
+    if (registry === registryAtLoad) {
+      if (Date.now() > healDeadline) window.clearInterval(healTimer);
+      return;
+    }
+    window.clearInterval(healTimer);
+    const healed = [];
+    if (defineOnce(registry, CARD_TYPE, ScsPoltroneChairCard, true)) healed.push(CARD_TYPE);
+    if (defineOnce(registry, EDITOR_TYPE, ScsPoltroneChairCardEditor, true)) {
+      healed.push(EDITOR_TYPE);
+    }
+    if (healed.length) {
+      console.info(
+        "SCS Poltrone chair card: re-defined after customElements registry swap:",
+        healed.join(", ")
+      );
+    }
+  }, 100);
+
+  // Faster path on frontends that define <home-assistant> after the polyfill.
+  try {
+    registryAtLoad.whenDefined("home-assistant").then(() => {
+      const registry = window.customElements;
+      if (registry === registryAtLoad) return;
+      if (!registry.get(CARD_TYPE)) {
+        defineOnce(registry, CARD_TYPE, ScsPoltroneChairCard, true);
+      }
+      if (!registry.get(EDITOR_TYPE)) {
+        defineOnce(registry, EDITOR_TYPE, ScsPoltroneChairCardEditor, true);
+      }
+    });
+  } catch (_err) {
+    // Non-HA hosts / exotic registries — poll above is enough.
   }
 })();

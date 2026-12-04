@@ -5,6 +5,18 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.2] - 2026-12-04
+
+### Fixed
+- Chair card custom element stuck as “Custom element doesn't exist” even when `/scs_poltrone/scs-poltrone-chair-card.js` returned **200** and the Dashboard Resource existed
+- Root cause: HA 2026.8+ scoped `customElements` registry race (`frontend#52960`). `add_extra_js_url` could define the card into the **native** registry before the polyfill swap; the same module URL then did not re-run for the Lovelace resource, so dashboards never saw the definition
+- Card JS now self-heals: re-defines into the winning registry after `window.customElements` identity changes (and on `home-assistant` boot signal)
+- Lovelace resource URL (`?v=…`) and extra-module URL (`?v=…&src=extra`) are distinct so both load paths can evaluate the module
+- Static path also registers the exact file URL; real static-path failures are logged instead of being mistaken for “already registered”
+
+### Changed
+- Manifest version `0.8.2`
+
 ## [0.8.1] - 2026-12-04
 
 ### Fixed

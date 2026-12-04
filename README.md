@@ -62,14 +62,19 @@ entities:
 
 ### If you see “Custom element not found: scs-poltrone-chair-card”
 
-1. **HACS** → update **SCS Poltrone** to **0.8.1+** (confirm the version)
+1. **HACS** → update **SCS Poltrone** to **0.8.2+** (confirm the version)
 2. **Restart Home Assistant** (Settings → System → Restart) — a browser refresh alone is not enough after the first install
 3. Hard-refresh the dashboard (Ctrl/Cmd+Shift+R) or clear the frontend cache
 4. Confirm the resource exists:
    - **Storage-mode:** Settings → Dashboards → ⋮ → **Resources** →  
-     `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.1` (type **JavaScript Module**)
+     `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.2` (type **JavaScript Module**)
    - If missing, **Add resource** → URL `/scs_poltrone/scs-poltrone-chair-card.js` → type **JavaScript Module** → create, then refresh
 5. Optional check: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — you should see the card source (not 404)
+6. Browser console (F12) checks after hard-refresh:
+   - `customElements.get('scs-poltrone-chair-card')` → function/class (not `undefined`)
+   - `window.customCards.map(c => c.type)` includes `scs-poltrone-chair-card`
+   - Look for `SCS-POLTRONE-CHAIR-CARD registered` (and possibly `re-defined after customElements registry swap`)
+   - No red `Failed to load Lovelace resource …/scs-poltrone-chair-card.js` / `Failed to load extra module`
 
 **YAML-mode Lovelace:** add the resource once under your lovelace YAML:
 
