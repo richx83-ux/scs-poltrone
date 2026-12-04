@@ -73,12 +73,15 @@ async def async_setup_entry(
     entry: SCSPoltroneConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
-    """Set up RGB light on the chair device."""
-    async_add_entities([SCSPoltroneRGBLight(entry.runtime_data)])
+    """Set up RGB light only when a linked accessory MAC is configured."""
+    device = entry.runtime_data
+    if not device.linked_address or device.accessory is None:
+        return
+    async_add_entities([SCSPoltroneRGBLight(device)])
 
 
 class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
-    """Chair RGB using model-5002 preset indices.
+    """Chair RGB using model-5002 preset indices on the linked accessory.
 
     Validated live: linked accessory accepts ``1281``/``1295`` with packed
     preset index and changes red/green. Raw ``4162`` RGB packs did not.
@@ -89,20 +92,17 @@ class SCSPoltroneRGBLight(SCSPoltroneEntity, LightEntity):
     _attr_color_mode = ColorMode.RGB
 
     def __init__(self, device: SCSPoltroneDevice) -> None:
-        client = device.accessory or device.primary
-        super().__init__(device, client)
+        assert device.accessory is not None
+        super().__init__(device, device.accessory)
         self._attr_unique_id = f"{device.address}_rgb"
         self._attr_is_on = False
         self._attr_brightness = _DEFAULT_BRIGHTNESS
         self._attr_rgb_color = (255, 0, 0)
 
     def _targets(self) -> list[SCSPoltroneClient]:
-        # Accessory first — that is what changed colour in laptop tests.
-        targets: list[SCSPoltroneClient] = []
-        if self._device.accessory is not None:
-            targets.append(self._device.accessory)
-        targets.append(self._device.primary)
-        return targets
+        # Linked accessory only — RGB entity exists only when MAC is set.
+        assert self._device.accessory is not None
+        return [self._device.accessory]
 
     def _param(self) -> tuple[str, int]:
         rgb = self._attr_rgb_color or (255, 0, 0)

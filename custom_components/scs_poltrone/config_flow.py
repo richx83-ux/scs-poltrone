@@ -41,10 +41,10 @@ from .device import (
     entry_linked_address,
     entry_motion_seconds,
     entry_name,
-    entry_shortcuts,
     normalize_mac,
     used_addresses,
 )
+from .shortcuts import async_get_shortcuts_store
 
 LINKED_NONE = "none"
 
@@ -255,7 +255,7 @@ class SCSPoltroneConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class SCSPoltroneOptionsFlow(OptionsFlow):
-    """Rename a chair, link an accessory MAC, and set motor pulse duration."""
+    """Rename a chair, link an accessory MAC, motor pulse, and shared shortcuts."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
@@ -266,7 +266,8 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
         current_name = entry_name(entry)
         current_linked = entry_linked_address(entry) or LINKED_NONE
         current_motion = entry_motion_seconds(entry)
-        current_shortcuts = entry_shortcuts(entry)
+        store = await async_get_shortcuts_store(self.hass)
+        current_shortcuts = store.shortcuts
 
         claimed = used_addresses(
             list(self.hass.config_entries.async_entries(DOMAIN)),
@@ -330,12 +331,14 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
                     description_placeholders={"address": address},
                 )
 
+            await store.async_save(shortcuts)
+
             new_data = {
                 **entry.data,
                 CONF_NAME: name,
                 CONF_MOTION_SECONDS: motion_seconds,
-                CONF_SHORTCUTS: shortcuts,
             }
+            new_data.pop(CONF_SHORTCUTS, None)
             if linked:
                 new_data[CONF_LINKED_ADDRESS] = linked
             else:
@@ -344,19 +347,28 @@ class SCSPoltroneOptionsFlow(OptionsFlow):
             options: dict[str, Any] = {
                 CONF_NAME: name,
                 CONF_MOTION_SECONDS: motion_seconds,
-                CONF_SHORTCUTS: shortcuts,
             }
             if linked:
                 options[CONF_LINKED_ADDRESS] = linked
 
             # Persist linked MAC in both data and options so discovery
             # exclusion works even before/without options reload quirks.
+            # Shortcuts live in the shared domain store, not per entry.
             self.hass.config_entries.async_update_entry(
                 entry,
                 title=name,
                 data=new_data,
                 options=options,
             )
+
+            # Reload sibling chairs so shared shortcut buttons stay in sync.
+            for other in self.hass.config_entries.async_entries(DOMAIN):
+                if other.entry_id == entry.entry_id:
+                    continue
+                self.hass.async_create_task(
+                    self.hass.config_entries.async_reload(other.entry_id)
+                )
+
             return self.async_create_entry(title="", data=options)
 
         return self.async_show_form(
