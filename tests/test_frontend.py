@@ -17,10 +17,10 @@ INIT = ROOT / "custom_components" / "scs_poltrone" / "__init__.py"
 FRONTEND = ROOT / "custom_components" / "scs_poltrone" / "frontend.py"
 
 
-def test_manifest_version_is_0_8_3() -> None:
-    assert INTEGRATION_VERSION == "0.8.3"
+def test_manifest_version_is_0_8_4() -> None:
+    assert INTEGRATION_VERSION == "0.8.4"
     text = MANIFEST.read_text(encoding="utf-8")
-    assert '"version": "0.8.3"' in text
+    assert '"version": "0.8.4"' in text
     assert "lovelace" in text
     assert "frontend" in text
     assert "http" in text
@@ -35,13 +35,18 @@ def test_chair_card_bundle_exists_and_registers() -> None:
     assert "customCards" in source
     assert "Memory 1" in source
     assert "cover_headrest" in source
+    # Contour hotspots (paths), not schematic teal rect boxes
+    assert 'class="hotspot"' in source
+    assert "<rect class=\"hotspot\"" not in source
+    assert 'data-zone="headrest"' in source
+    assert "leatherMain" in source
     # multiple-entity-row-style scoped-registry self-heal (HA 2026.8+)
     assert "registryAtLoad" in source
     assert "defineElement" in source
     assert 'whenDefined("home-assistant")' in source
     assert "ha-boot signal" in source
     assert "fallback poll" in source
-    assert "0.8.3" in source
+    assert "0.8.4" in source
 
 
 def test_frontend_module_exports_url() -> None:

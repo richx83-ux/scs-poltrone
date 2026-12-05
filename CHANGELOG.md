@@ -5,6 +5,17 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.4] - 2026-12-05
+
+### Changed
+- Chair card visual polish toward the leather recliner concept: charcoal side-view illustration with soft lighting, contour-following teal hotspots (no schematic rectangles), teal circular open/close controls, cleaner zone labels
+- Subtle press / motion feedback on zones and toolbar chips
+- Theme-aware surfaces using Home Assistant card CSS variables (light and dark themes)
+- Manifest / card banner version `0.8.4`; Lovelace resource cache-bust `?v=0.8.4`
+
+### Notes
+- Lovelace-only module registration from 0.8.3 is unchanged (no `add_extra_js_url`)
+
 ## [0.8.3] - 2026-12-05
 
 ### Fixed
