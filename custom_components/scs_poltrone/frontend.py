@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.lovelace.resources import ResourceStorageCollection
 from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
@@ -31,18 +30,6 @@ def card_url_with_version() -> str:
     return f"{CARD_URL}?v={INTEGRATION_VERSION}"
 
 
-def card_extra_url_with_version() -> str:
-    """Cache-busted URL for ``add_extra_js_url`` / ``extra_module_url``.
-
-    Uses a distinct query string from :func:`card_url_with_version` so the
-    browser re-evaluates the module if both the Lovelace resource and the
-    extra-module path load it. Same-URL double loads are a no-op and leave a
-    pre-polyfill ``customElements.define`` stuck in the native registry
-    (HA frontend#52960).
-    """
-    return f"{CARD_URL}?v={INTEGRATION_VERSION}&src=extra"
-
-
 async def async_register_frontend(hass: HomeAssistant) -> None:
     """Serve www/ and ensure the Lovelace module resource is present.
 
@@ -50,6 +37,13 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
     paths are registered once; the Lovelace module resource is re-checked so a
     config-entry reload after a HACS update still restores a missing resource
     without requiring a full Home Assistant restart of every panel.
+
+    Intentionally does **not** call ``add_extra_js_url`` / ``extra_module_url``.
+    Those load in parallel with the HA app entry and can define into the native
+    ``customElements`` registry before the 2026.8+ scoped-registry polyfill
+    swaps ``window.customElements`` (frontend#52960 / #54444). Lovelace
+    dashboard resources are loaded by the app *after* the polyfill, so a
+    single ``type: module`` resource is the reliable path.
     """
     if not WWW_DIR.is_dir():
         _LOGGER.warning("Chair card www dir missing, skipping frontend: %s", WWW_DIR)
@@ -69,8 +63,6 @@ async def async_register_frontend(hass: HomeAssistant) -> None:
             hass.data[_DATA_STARTED_LISTENER] = hass.bus.async_listen_once(
                 EVENT_HOMEASSISTANT_STARTED, _on_started
             )
-        # Extra module only (distinct URL). Lovelace resource is ensured after start.
-        add_extra_js_url(hass, card_extra_url_with_version())
         return
 
     await _async_register_lovelace_resource(hass)
@@ -102,17 +94,17 @@ async def _async_register_static_path(hass: HomeAssistant) -> None:
 
 
 async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
-    """Add or update the module in Lovelace storage; fall back for YAML mode."""
+    """Add or update the module in Lovelace storage; log guidance for YAML mode."""
     url = card_url_with_version()
-    extra_url = card_extra_url_with_version()
 
     lovelace = hass.data.get("lovelace")
     if lovelace is None:
         _LOGGER.warning(
-            "Lovelace not in hass.data; serving chair card via extra JS only (%s)",
-            extra_url,
+            "Lovelace not in hass.data; chair card static path is served at %s "
+            "but no Dashboard Resource could be registered. Add a JavaScript "
+            "Module resource manually, or ensure lovelace is enabled.",
+            url,
         )
-        add_extra_js_url(hass, extra_url)
         return
 
     resources = getattr(lovelace, "resources", None)
@@ -120,8 +112,7 @@ async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
         resources = lovelace.get("resources")
 
     # Storage-mode dashboards need a Dashboard Resource (type: module).
-    # add_extra_js_url alone does not appear under Settings → Dashboards →
-    # Resources and is not enough for Chromecast / some cached panels.
+    # Do not also call add_extra_js_url — that path races the scoped registry.
     if isinstance(resources, ResourceStorageCollection):
         try:
             await resources.async_get_info()
@@ -133,36 +124,72 @@ async def _async_register_lovelace_resource(hass: HomeAssistant) -> None:
             for item in resources.async_items()
             if str(item.get("url", "")).startswith(CARD_URL)
         ]
-        updated = False
+
+        current_kept = False
         for item in existing:
-            if item.get("url") == url:
-                updated = True
-                break
+            item_url = str(item.get("url", ""))
             item_id = item.get("id")
-            if item_id is not None:
+            if item_id is None:
+                continue
+
+            if item_url == url and not current_kept:
+                # Keep the first exact match; drop later duplicates.
+                current_kept = True
+                continue
+
+            if item_url == url and current_kept:
+                # Duplicate current-version entry — remove it.
+                try:
+                    await resources.async_delete_item(item_id)
+                    _LOGGER.info("Removed duplicate Lovelace resource %s", item_id)
+                except Exception:  # noqa: BLE001
+                    _LOGGER.debug(
+                        "Could not delete duplicate resource %s", item_id, exc_info=True
+                    )
+                continue
+
+            # Stale version (?v=0.8.1, ?v=0.8.2, bare URL, &src=extra, …).
+            if not current_kept:
                 await resources.async_update_item(
                     item_id, {"res_type": "module", "url": url}
                 )
-                _LOGGER.info("Updated Lovelace resource %s -> %s", item_id, url)
-                updated = True
-                break
+                _LOGGER.info(
+                    "Updated Lovelace resource %s: %s -> %s", item_id, item_url, url
+                )
+                current_kept = True
+            else:
+                try:
+                    await resources.async_delete_item(item_id)
+                    _LOGGER.info(
+                        "Removed stale duplicate Lovelace resource %s (%s)",
+                        item_id,
+                        item_url,
+                    )
+                except Exception:  # noqa: BLE001
+                    # If delete is unavailable, still rewrite to current URL.
+                    await resources.async_update_item(
+                        item_id, {"res_type": "module", "url": url}
+                    )
+                    _LOGGER.info(
+                        "Rewrote stale Lovelace resource %s -> %s", item_id, url
+                    )
 
-        if not updated:
+        if not current_kept:
             await resources.async_create_item({"res_type": "module", "url": url})
             _LOGGER.info("Created Lovelace module resource %s", url)
 
-        # Distinct query vs the dashboard resource so both paths can evaluate
-        # the module (same URL would be a browser module cache no-op).
-        add_extra_js_url(hass, extra_url)
         hass.data[_DATA_RESOURCE] = url
         return
 
-    # YAML Lovelace mode (or unknown resource collection): global extra JS.
-    add_extra_js_url(hass, extra_url)
-    hass.data[_DATA_RESOURCE] = extra_url
+    # YAML Lovelace mode (or unknown resource collection): cannot auto-write.
+    hass.data[_DATA_RESOURCE] = url
     _LOGGER.info(
-        "Lovelace is not storage-mode; chair card served via extra JS at %s "
-        "(YAML users can also add resources: url %s type module)",
-        extra_url,
+        "Lovelace is not storage-mode; add a module resource manually:\n"
+        "  resources:\n"
+        "    - url: %s\n"
+        "      type: module\n"
+        "(Static file is still served at %s — no extra_module_url, to avoid "
+        "the HA 2026.8+ scoped customElements race.)",
         CARD_URL,
+        url,
     )

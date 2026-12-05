@@ -104,6 +104,7 @@ def pytest_configure() -> None:
     helpers_entity.async_get = lambda hass: None
     helpers_entity.async_entries_for_config_entry = lambda registry, entry_id: []
     helpers_event.async_call_later = lambda hass, delay, action: None
+    # 0.8.3+ no longer calls add_extra_js_url; keep stub for older import paths.
     frontend.add_extra_js_url = lambda hass, url: None
     http.StaticPathConfig = _StaticPathConfig
     lovelace_resources.ResourceStorageCollection = _ResourceStorageCollection
