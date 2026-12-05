@@ -45,7 +45,7 @@ device_id: YOUR_DEVICE_ID
 # name: Living Room
 ```
 
-`device_id` auto-maps that chair’s covers, Memory 1/2, and RGB (when present). You can also map entities explicitly:
+`device_id` auto-maps that chair’s covers, Memory 1/2, shared shortcuts, and RGB (when present). Shortcuts show as a second toolbar row under Memory. You can also map entities explicitly:
 
 ```yaml
 type: custom:scs-poltrone-chair-card
@@ -57,28 +57,30 @@ entities:
   cover_footrest: cover.richard_footrest
   memory_1: button.richard_memory_1
   memory_2: button.richard_memory_2
+  shortcut_1: button.richard_nap      # optional — shared shortcuts
+  shortcut_2: button.richard_sit
   light: light.richard_rgb   # omit if no linked accessory MAC
 ```
 
 ### If you see “Custom element not found: scs-poltrone-chair-card”
 
-1. **HACS** → update **SCS Poltrone** to **0.8.4+** (confirm the version in HACS)
+1. **HACS** → update **SCS Poltrone** to **0.8.5+** (confirm the version in HACS)
 2. **Restart Home Assistant** (Settings → System → Restart) — required so the integration can rewrite the Dashboard Resource
 3. Hard-refresh the dashboard (Ctrl/Cmd+Shift+R) or clear the frontend cache / service worker
 4. Confirm the resource is **exactly** the current version (stale `?v=` is a common failure):
    - **Storage-mode:** Settings → Dashboards → ⋮ → **Resources**
-   - Expected: `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4` · type **JavaScript Module**
-   - If you still see `?v=0.8.1`, `?v=0.8.2`, `?v=0.8.3`, `&src=extra`, or a bare URL with no `?v=`:
-     1. Edit that resource → set URL to `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4` → save, **or** delete it and **Add resource** with that URL / JavaScript Module
+   - Expected: `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.5` · type **JavaScript Module**
+   - If you still see `?v=0.8.1`…`?v=0.8.4`, `&src=extra`, or a bare URL with no `?v=`:
+     1. Edit that resource → set URL to `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.5` → save, **or** delete it and **Add resource** with that URL / JavaScript Module
      2. Remove any **duplicate** `scs-poltrone-chair-card.js` rows (keep one)
      3. Hard-refresh again
-5. Optional: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — source must load (not 404). The console banner should include **`0.8.4 registered`**
+5. Optional: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — source must load (not 404). The console banner should include **`0.8.5 registered`**
 6. Browser console (F12) after hard-refresh — scoped registry must succeed:
    ```js
    customElements.get('scs-poltrone-chair-card')  // must be a constructor, not undefined
    window.customCards.map(c => c.type)            // includes scs-poltrone-chair-card
    ```
-   - Look for `SCS-POLTRONE-CHAIR-CARD 0.8.4 registered`
+   - Look for `SCS-POLTRONE-CHAIR-CARD 0.8.5 registered`
    - Optional heal line: `re-defined … after customElements registry swap`
    - No red `Failed to load Lovelace resource …/scs-poltrone-chair-card.js`
 
@@ -86,7 +88,7 @@ entities:
 
 ```yaml
 resources:
-  - url: /scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4
+  - url: /scs_poltrone/scs-poltrone-chair-card.js?v=0.8.5
     type: module
 ```
 
@@ -142,6 +144,7 @@ This does not change normal cover behavior or per-chair motor pulse duration.
 
 ### Upgrade notes
 
+- **0.8.5:** Chair card shows shared shortcut buttons (toolbar row under Memory) and fixes dead open/close / Memory / Stop / RGB service calls.
 - **0.8.0:** Chair card is included with the integration — no separate frontend repository. Add `custom:scs-poltrone-chair-card` to a dashboard after update + restart.
 - **0.7.5:** Reloading (or updating) automatically removes leftover Unavailable telemetry sensors from earlier 0.7.2/0.7.3 builds (`*_motion`, `telemetry_capability`).
 - **0.7.6:** Chairs without a Linked accessory MAC no longer keep an RGB light. Updating/reloading (or clearing the linked MAC in Configure) removes leftover Unavailable RGB entities automatically.

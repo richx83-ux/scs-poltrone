@@ -3,10 +3,11 @@
  * Bundled with the scs_poltrone integration — no separate HACS frontend install.
  */
 (() => {
-  const CARD_VERSION = "0.8.4";
+  const CARD_VERSION = "0.8.5";
   const CARD_TYPE = "scs-poltrone-chair-card";
   const EDITOR_TYPE = "scs-poltrone-chair-card-editor";
   const DOMAIN = "scs_poltrone";
+  const SHORTCUT_SLOTS = [1, 2, 3, 4];
 
   const ENTITY_KEYS = [
     "cover_all",
@@ -16,6 +17,10 @@
     "memory_1",
     "memory_2",
     "light",
+    "shortcut_1",
+    "shortcut_2",
+    "shortcut_3",
+    "shortcut_4",
   ];
 
   const UNIQUE_SUFFIX = {
@@ -26,6 +31,10 @@
     memory_1: "_memory_1",
     memory_2: "_memory_2",
     light: "_rgb",
+    shortcut_1: "_shortcut_1",
+    shortcut_2: "_shortcut_2",
+    shortcut_3: "_shortcut_3",
+    shortcut_4: "_shortcut_4",
   };
 
   const ENTITY_ID_HINT = {
@@ -36,6 +45,11 @@
     memory_1: ["memory_1", "memory-1"],
     memory_2: ["memory_2", "memory-2"],
     light: ["_rgb", ".rgb"],
+    // Entity ids are usually the shortcut *name*; unique_id match is preferred.
+    shortcut_1: ["_shortcut_1", "shortcut_1", "shortcut-1"],
+    shortcut_2: ["_shortcut_2", "shortcut_2", "shortcut-2"],
+    shortcut_3: ["_shortcut_3", "shortcut_3", "shortcut-3"],
+    shortcut_4: ["_shortcut_4", "shortcut_4", "shortcut-4"],
   };
 
   const RGB_PRESETS = [
@@ -56,16 +70,29 @@
     return event;
   }
 
-  function resolveEntities(hass, config) {
+  function deviceEntityList(hass, deviceId, registryList) {
+    if (Array.isArray(registryList) && registryList.length) {
+      return registryList.filter((entry) => entry && entry.device_id === deviceId);
+    }
+    if (hass && hass.entities) {
+      return Object.values(hass.entities).filter(
+        (entry) => entry && entry.device_id === deviceId
+      );
+    }
+    return [];
+  }
+
+  function resolveEntities(hass, config, registryList) {
     const mapped = { ...(config.entities || {}) };
     const deviceId = config.device_id;
-    if (!hass || !deviceId || !hass.entities) {
+    if (!hass || !deviceId) {
       return mapped;
     }
 
-    const deviceEntities = Object.values(hass.entities).filter(
-      (entry) => entry && entry.device_id === deviceId
-    );
+    const deviceEntities = deviceEntityList(hass, deviceId, registryList);
+    if (!deviceEntities.length) {
+      return mapped;
+    }
 
     for (const key of ENTITY_KEYS) {
       if (mapped[key]) continue;
@@ -75,11 +102,68 @@
         const uid = (entry.unique_id || "").toLowerCase();
         const eid = (entry.entity_id || "").toLowerCase();
         if (suffix && uid.endsWith(suffix)) return true;
+        // Avoid treating "*_all" substring matches on unrelated ids when
+        // unique_id is missing — require a domain-aware entity_id tip.
         return hints.some((hint) => eid.includes(hint));
       });
       if (match) mapped[key] = match.entity_id;
     }
+
+    // Shared shortcuts are named by the user (e.g. button.sofa_nap), so
+    // entity_id hints often miss. Fall back to non-memory buttons on device.
+    fillShortcutSlots(mapped, deviceEntities);
     return mapped;
+  }
+
+  function fillShortcutSlots(mapped, deviceEntities) {
+    const used = new Set(
+      ENTITY_KEYS.map((key) => mapped[key]).filter(Boolean)
+    );
+    const byUnique = deviceEntities
+      .filter((entry) => {
+        const uid = (entry.unique_id || "").toLowerCase();
+        const match = uid.match(/_shortcut_(\d+)$/);
+        return match && !used.has(entry.entity_id);
+      })
+      .sort((a, b) => {
+        const sa = Number((a.unique_id.match(/_shortcut_(\d+)/i) || [])[1] || 99);
+        const sb = Number((b.unique_id.match(/_shortcut_(\d+)/i) || [])[1] || 99);
+        return sa - sb;
+      });
+
+    for (const entry of byUnique) {
+      const slot = Number((entry.unique_id.match(/_shortcut_(\d+)/i) || [])[1]);
+      if (!SHORTCUT_SLOTS.includes(slot)) continue;
+      const key = `shortcut_${slot}`;
+      if (!mapped[key]) {
+        mapped[key] = entry.entity_id;
+        used.add(entry.entity_id);
+      }
+    }
+
+    const missing = SHORTCUT_SLOTS.filter((slot) => !mapped[`shortcut_${slot}`]);
+    if (!missing.length) return;
+
+    const leftovers = deviceEntities
+      .filter((entry) => {
+        const eid = (entry.entity_id || "").toLowerCase();
+        if (!eid.startsWith("button.")) return false;
+        if (used.has(entry.entity_id)) return false;
+        if (eid.includes("memory")) return false;
+        if (entry.platform && entry.platform !== DOMAIN) return false;
+        return true;
+      })
+      .sort((a, b) => (a.entity_id || "").localeCompare(b.entity_id || ""));
+
+    leftovers.forEach((entry, idx) => {
+      if (idx >= missing.length) return;
+      mapped[`shortcut_${missing[idx]}`] = entry.entity_id;
+      used.add(entry.entity_id);
+    });
+  }
+
+  function entityStructureSignature(entities) {
+    return ENTITY_KEYS.map((key) => entities[key] || "").join("|");
   }
 
   function deviceTitle(hass, config, entities) {
@@ -291,6 +375,17 @@
       grid-template-columns: 1fr 1fr auto auto;
       gap: 8px;
       align-items: stretch;
+    }
+    .shortcuts {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 8px;
+      align-items: stretch;
+    }
+    .shortcuts .pill {
+      font-size: 0.78rem;
+      min-height: 40px;
+      padding: 0 12px;
     }
     @media (max-width: 420px) {
       .toolbar {
@@ -512,6 +607,11 @@
       this._config = {};
       this._busy = {};
       this._animTimers = {};
+      this._registry = null;
+      this._registryPromise = null;
+      this._lastStructure = null;
+      this._onClick = (ev) => this._handleClick(ev);
+      this._onKeyDown = (ev) => this._handleKeyDown(ev);
     }
 
     setConfig(config) {
@@ -527,12 +627,26 @@
           this._config.entities[key] = config[key];
         }
       }
+      this._lastStructure = null;
       this._render();
     }
 
     set hass(hass) {
       this._hass = hass;
-      this._render();
+      this._ensureRegistry();
+      if (!this.shadowRoot?.querySelector("ha-card")) {
+        this._render();
+        return;
+      }
+      const entities = this._entities();
+      const signature = entityStructureSignature(entities);
+      if (signature !== this._lastStructure) {
+        this._render();
+        return;
+      }
+      // Avoid full DOM rebuild on every HA state tick — that was canceling
+      // clicks mid-press (open/close, Memory, Stop, RGB looked "dead").
+      this._patchDynamic(entities);
     }
 
     get hass() {
@@ -540,10 +654,16 @@
     }
 
     getCardSize() {
-      return 6;
+      return 7;
     }
 
     connectedCallback() {
+      if (this.shadowRoot && !this._delegated) {
+        this.shadowRoot.addEventListener("click", this._onClick);
+        this.shadowRoot.addEventListener("keydown", this._onKeyDown);
+        this._delegated = true;
+      }
+      this._ensureRegistry();
       this._render();
     }
 
@@ -552,13 +672,42 @@
       this._animTimers = {};
     }
 
+    _ensureRegistry() {
+      if (!this._hass?.callWS || this._registry || this._registryPromise) return;
+      this._registryPromise = this._hass
+        .callWS({ type: "config/entity_registry/list" })
+        .then((list) => {
+          this._registry = Array.isArray(list) ? list : [];
+          this._registryPromise = null;
+          this._lastStructure = null;
+          this._render();
+        })
+        .catch((err) => {
+          console.warn("SCS Poltrone chair card: entity registry list failed", err);
+          this._registry = [];
+          this._registryPromise = null;
+        });
+    }
+
     _entities() {
-      return resolveEntities(this._hass, this._config);
+      return resolveEntities(this._hass, this._config, this._registry);
     }
 
     _call(domain, service, entityId, data = {}) {
-      if (!this._hass || !entityId) return;
-      return this._hass.callService(domain, service, { entity_id: entityId, ...data });
+      if (!this._hass || !entityId) return Promise.resolve();
+      // Modern HA expects the entity in `target` (4th arg). Passing entity_id
+      // only inside service_data can no-op on target-required services.
+      const serviceData = { ...data };
+      return this._hass
+        .callService(domain, service, serviceData, { entity_id: entityId })
+        .catch((err) => {
+          console.error(
+            "SCS Poltrone chair card: service call failed",
+            `${domain}.${service}`,
+            entityId,
+            err
+          );
+        });
     }
 
     _flashPart(part, direction) {
@@ -614,6 +763,11 @@
       this._call("button", "press", id);
     }
 
+    _shortcut(entityId) {
+      if (!entityId) return;
+      this._call("button", "press", entityId);
+    }
+
     _setRgb(rgb) {
       const entities = this._entities();
       if (!entities.light) return;
@@ -629,49 +783,121 @@
       this._call("light", "turn_off", entities.light);
     }
 
-    _bind() {
+    _shortcutEntries(entities) {
+      return SHORTCUT_SLOTS.map((slot) => {
+        const entityId = entities[`shortcut_${slot}`];
+        if (!entityId) return null;
+        return { slot, entityId, label: this._shortcutLabel(entityId) };
+      }).filter(Boolean);
+    }
+
+    _shortcutLabel(entityId) {
+      const state = this._hass?.states?.[entityId];
+      let name = state?.attributes?.friendly_name || entityId.split(".").pop() || entityId;
+      const candidates = [];
+      if (this._config.name) candidates.push(this._config.name);
+      const device = this._hass?.devices?.[this._config.device_id];
+      if (device?.name_by_user) candidates.push(device.name_by_user);
+      if (device?.name) candidates.push(device.name);
+      for (const title of candidates) {
+        if (!title) continue;
+        const prefix = new RegExp(
+          `^${title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[\\s\\-_]+`,
+          "i"
+        );
+        if (prefix.test(name)) {
+          name = name.replace(prefix, "");
+          break;
+        }
+      }
+      return name || "Shortcut";
+    }
+
+    _handleClick(ev) {
+      const actionEl = ev.target.closest?.("[data-action]");
+      if (actionEl && this.shadowRoot.contains(actionEl)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        actionEl.classList.add("is-pressed");
+        setTimeout(() => actionEl.classList.remove("is-pressed"), 160);
+        const action = actionEl.getAttribute("data-action");
+        if (action === "move") {
+          this._move(actionEl.getAttribute("data-zone"), actionEl.getAttribute("data-dir"));
+        } else if (action === "stop") {
+          this._stopAll();
+        } else if (action === "memory") {
+          this._memory(Number(actionEl.getAttribute("data-memory")));
+        } else if (action === "shortcut") {
+          this._shortcut(actionEl.getAttribute("data-entity"));
+        } else if (action === "rgb") {
+          const rgb = actionEl.getAttribute("data-rgb").split(",").map(Number);
+          this._setRgb(rgb);
+        } else if (action === "rgb-off") {
+          this._rgbOff();
+        }
+        return;
+      }
+
+      const hotspot = ev.target.closest?.(".hotspot");
+      if (hotspot && this.shadowRoot.contains(hotspot)) {
+        ev.preventDefault();
+        this._move(hotspot.getAttribute("data-zone"), "open");
+      }
+    }
+
+    _handleKeyDown(ev) {
+      const hotspot = ev.target.closest?.(".hotspot");
+      if (!hotspot || !this.shadowRoot.contains(hotspot)) return;
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        this._move(hotspot.getAttribute("data-zone"), "open");
+      }
+    }
+
+    _patchDynamic(entities) {
       const root = this.shadowRoot;
-      root.querySelectorAll("[data-action]").forEach((el) => {
-        el.addEventListener("click", (ev) => {
-          ev.preventDefault();
-          el.classList.add("is-pressed");
-          setTimeout(() => el.classList.remove("is-pressed"), 160);
-          const action = el.getAttribute("data-action");
-          const zone = el.getAttribute("data-zone");
-          const dir = el.getAttribute("data-dir");
-          if (action === "move") this._move(zone, dir);
-          else if (action === "stop") this._stopAll();
-          else if (action === "memory") this._memory(Number(el.getAttribute("data-memory")));
-          else if (action === "rgb") {
-            const rgb = el.getAttribute("data-rgb").split(",").map(Number);
-            this._setRgb(rgb);
-          } else if (action === "rgb-off") this._rgbOff();
-        });
+      if (!root) return;
+      const titleEl = root.querySelector(".title");
+      if (titleEl) {
+        titleEl.textContent = deviceTitle(this._hass, this._config, entities);
+      }
+
+      const lightState = entities.light && this._hass?.states?.[entities.light];
+      const lightOn = lightState && lightState.state === "on";
+      const currentRgb = lightState?.attributes?.rgb_color;
+      root.querySelectorAll(".swatch[data-rgb]").forEach((el) => {
+        const rgb = el.getAttribute("data-rgb").split(",").map(Number);
+        const active =
+          lightOn &&
+          currentRgb &&
+          currentRgb[0] === rgb[0] &&
+          currentRgb[1] === rgb[1] &&
+          currentRgb[2] === rgb[2];
+        el.classList.toggle("is-on", Boolean(active));
       });
 
-      root.querySelectorAll(".hotspot").forEach((el) => {
-        const zone = el.getAttribute("data-zone");
-        el.addEventListener("click", () => this._move(zone, "open"));
-        el.addEventListener("keydown", (ev) => {
-          if (ev.key === "Enter" || ev.key === " ") {
-            ev.preventDefault();
-            this._move(zone, "open");
-          }
-        });
+      root.querySelectorAll("[data-action='shortcut']").forEach((el) => {
+        const entityId = el.getAttribute("data-entity");
+        if (!entityId) return;
+        const label = this._shortcutLabel(entityId);
+        if (el.textContent.trim() !== label) el.textContent = label;
       });
     }
 
     _render() {
       if (!this.shadowRoot) return;
       const entities = this._entities();
+      this._lastStructure = entityStructureSignature(entities);
       const title = deviceTitle(this._hass, this._config, entities);
+      const shortcuts = this._shortcutEntries(entities);
       const hasAny =
         entities.cover_all ||
         entities.cover_headrest ||
         entities.cover_lumbar ||
         entities.cover_footrest ||
         entities.memory_1 ||
-        entities.memory_2;
+        entities.memory_2 ||
+        shortcuts.length;
       const lightState = entities.light && this._hass?.states?.[entities.light];
       const lightOn = lightState && lightState.state === "on";
       const currentRgb = lightState?.attributes?.rgb_color;
@@ -700,15 +926,15 @@
                     </div>
                   </div>
                   <div class="toolbar">
-                    <button class="pill" data-action="memory" data-memory="1" ${entities.memory_1 ? "" : "disabled"}>
+                    <button type="button" class="pill" data-action="memory" data-memory="1" ${entities.memory_1 ? "" : "disabled"}>
                       <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h9a2 2 0 0 1 2 2v14l-6.5-3L4 20V6a2 2 0 0 1 2-2z"/></svg>
                       Memory 1
                     </button>
-                    <button class="pill" data-action="memory" data-memory="2" ${entities.memory_2 ? "" : "disabled"}>
+                    <button type="button" class="pill" data-action="memory" data-memory="2" ${entities.memory_2 ? "" : "disabled"}>
                       <svg viewBox="0 0 24 24"><path fill="currentColor" d="M6 4h9a2 2 0 0 1 2 2v14l-6.5-3L4 20V6a2 2 0 0 1 2-2z"/></svg>
                       Memory 2
                     </button>
-                    <button class="stop-btn" data-action="stop" title="Stop" aria-label="Stop">
+                    <button type="button" class="stop-btn" data-action="stop" title="Stop" aria-label="Stop">
                       <svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
                     </button>
                     ${
@@ -721,19 +947,30 @@
                                 currentRgb[0] === p.rgb[0] &&
                                 currentRgb[1] === p.rgb[1] &&
                                 currentRgb[2] === p.rgb[2];
-                              return `<button class="swatch${active ? " is-on" : ""}" data-action="rgb" data-rgb="${p.rgb.join(",")}" style="background:rgb(${p.rgb.join(",")})" title="${p.name}" aria-label="${p.name}"></button>`;
+                              return `<button type="button" class="swatch${active ? " is-on" : ""}" data-action="rgb" data-rgb="${p.rgb.join(",")}" style="background:rgb(${p.rgb.join(",")})" title="${p.name}" aria-label="${p.name}"></button>`;
                             }).join("")}
-                            <button class="rgb-off" data-action="rgb-off" title="Lights off">OFF</button>
+                            <button type="button" class="rgb-off" data-action="rgb-off" title="Lights off">OFF</button>
                           </div>`
                         : `<div class="rgb-panel hidden"></div>`
                     }
-                  </div>`
+                  </div>
+                  ${
+                    shortcuts.length
+                      ? `<div class="shortcuts" role="group" aria-label="Shared shortcuts">
+                          ${shortcuts
+                            .map(
+                              (item) =>
+                                `<button type="button" class="pill" data-action="shortcut" data-entity="${this._escape(item.entityId)}" title="${this._escape(item.label)}">${this._escape(item.label)}</button>`
+                            )
+                            .join("")}
+                        </div>`
+                      : ""
+                  }`
                 : `<div class="missing">Pick a SCS Poltrone device (or map entities) in the card editor.</div>`
             }
           </div>
         </ha-card>
       `;
-      this._bind();
     }
 
     _zoneControls(zone, label, enabled) {
@@ -742,8 +979,8 @@
         <div class="zone ${zone}">
           <div class="zone-label">${label}</div>
           <div class="chev-row">
-            <button class="chev" data-action="move" data-zone="${zone}" data-dir="open" title="${label} open" aria-label="${label} open">${chevron(true)}</button>
-            <button class="chev" data-action="move" data-zone="${zone}" data-dir="close" title="${label} close" aria-label="${label} close">${chevron(false)}</button>
+            <button type="button" class="chev" data-action="move" data-zone="${zone}" data-dir="open" title="${label} open" aria-label="${label} open">${chevron(true)}</button>
+            <button type="button" class="chev" data-action="move" data-zone="${zone}" data-dir="close" title="${label} close" aria-label="${label} close">${chevron(false)}</button>
           </div>
         </div>
       `;
@@ -887,7 +1124,7 @@
         <style>${EDITOR_STYLES}</style>
         <div class="editor">
           <div class="hint">
-            Prefer picking a SCS Poltrone device — covers, memory buttons, and RGB (when linked) are mapped automatically. Override individual entities below if needed.
+            Prefer picking a SCS Poltrone device — covers, memory, shared shortcuts, and RGB (when linked) are mapped automatically. Override individual entities below if needed. Shortcuts appear as a second toolbar row under Memory.
           </div>
           <div class="row">
             <label for="name">Title (optional)</label>
@@ -913,6 +1150,10 @@
             <div class="row"><label>Cover · Footrest</label><select data-ent="cover_footrest">${options(covers, ents.cover_footrest)}</select></div>
             <div class="row"><label>Memory 1</label><select data-ent="memory_1">${options(buttons, ents.memory_1)}</select></div>
             <div class="row"><label>Memory 2</label><select data-ent="memory_2">${options(buttons, ents.memory_2)}</select></div>
+            <div class="row"><label>Shortcut 1</label><select data-ent="shortcut_1">${options(buttons, ents.shortcut_1)}</select></div>
+            <div class="row"><label>Shortcut 2</label><select data-ent="shortcut_2">${options(buttons, ents.shortcut_2)}</select></div>
+            <div class="row"><label>Shortcut 3</label><select data-ent="shortcut_3">${options(buttons, ents.shortcut_3)}</select></div>
+            <div class="row"><label>Shortcut 4</label><select data-ent="shortcut_4">${options(buttons, ents.shortcut_4)}</select></div>
             <div class="row"><label>RGB light (optional)</label><select data-ent="light">${options(lights, ents.light)}</select></div>
           </div>
         </div>
@@ -1044,7 +1285,7 @@
     window.customCards.push({
       type: CARD_TYPE,
       name: "SCS Poltrone Chair",
-      description: "Interactive recliner diagram for SCS Poltrone covers, memory, and RGB.",
+      description: "Interactive recliner diagram for SCS Poltrone covers, memory, shared shortcuts, and RGB.",
       preview: true,
       documentationURL: "https://github.com/richx83-ux/scs-poltrone",
     });

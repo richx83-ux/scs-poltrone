@@ -5,6 +5,23 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.5] - 2026-12-05
+
+### Added
+- Chair card exposes **shared shortcut** buttons (same integration shortcuts, available on every chair)
+- Auto-map shortcuts from `device_id` via entity registry `unique_id` (`_shortcut_1`…`_shortcut_4`), with fallback to non-memory buttons on the device — same pattern as Memory
+- Shortcut pills render as a **second toolbar row under Memory** / Stop / RGB
+
+### Fixed
+- Card controls that looked dead (zone open/close, Memory, Stop, RGB): service calls now pass the entity in `callService` **target** (`cover.open_cover` / `close_cover` / `stop_cover`, `button.press`, `light.turn_on` / `turn_off` with `rgb_color`)
+- Full DOM rebuild on every `hass` state tick was canceling in-progress clicks; the card now keeps a stable DOM and only patches dynamic bits (title / RGB active state / shortcut labels)
+
+### Changed
+- Manifest / card banner version `0.8.5`; Lovelace resource cache-bust `?v=0.8.5`
+
+### Notes
+- Lovelace-only module registration from 0.8.3 is unchanged (no `add_extra_js_url`)
+
 ## [0.8.4] - 2026-12-05
 
 ### Changed
