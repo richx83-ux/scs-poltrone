@@ -62,23 +62,23 @@ entities:
 
 ### If you see “Custom element not found: scs-poltrone-chair-card”
 
-1. **HACS** → update **SCS Poltrone** to **0.8.3+** (confirm the version in HACS)
+1. **HACS** → update **SCS Poltrone** to **0.8.4+** (confirm the version in HACS)
 2. **Restart Home Assistant** (Settings → System → Restart) — required so the integration can rewrite the Dashboard Resource
 3. Hard-refresh the dashboard (Ctrl/Cmd+Shift+R) or clear the frontend cache / service worker
 4. Confirm the resource is **exactly** the current version (stale `?v=` is a common failure):
    - **Storage-mode:** Settings → Dashboards → ⋮ → **Resources**
-   - Expected: `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.3` · type **JavaScript Module**
-   - If you still see `?v=0.8.1`, `?v=0.8.2`, `&src=extra`, or a bare URL with no `?v=`:
-     1. Edit that resource → set URL to `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.3` → save, **or** delete it and **Add resource** with that URL / JavaScript Module
+   - Expected: `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4` · type **JavaScript Module**
+   - If you still see `?v=0.8.1`, `?v=0.8.2`, `?v=0.8.3`, `&src=extra`, or a bare URL with no `?v=`:
+     1. Edit that resource → set URL to `/scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4` → save, **or** delete it and **Add resource** with that URL / JavaScript Module
      2. Remove any **duplicate** `scs-poltrone-chair-card.js` rows (keep one)
      3. Hard-refresh again
-5. Optional: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — source must load (not 404). The console banner should include **`0.8.3 registered`**
+5. Optional: open `http://HOME_ASSISTANT:8123/scs_poltrone/scs-poltrone-chair-card.js` — source must load (not 404). The console banner should include **`0.8.4 registered`**
 6. Browser console (F12) after hard-refresh — scoped registry must succeed:
    ```js
    customElements.get('scs-poltrone-chair-card')  // must be a constructor, not undefined
    window.customCards.map(c => c.type)            // includes scs-poltrone-chair-card
    ```
-   - Look for `SCS-POLTRONE-CHAIR-CARD 0.8.3 registered`
+   - Look for `SCS-POLTRONE-CHAIR-CARD 0.8.4 registered`
    - Optional heal line: `re-defined … after customElements registry swap`
    - No red `Failed to load Lovelace resource …/scs-poltrone-chair-card.js`
 
@@ -86,7 +86,7 @@ entities:
 
 ```yaml
 resources:
-  - url: /scs_poltrone/scs-poltrone-chair-card.js?v=0.8.3
+  - url: /scs_poltrone/scs-poltrone-chair-card.js?v=0.8.4
     type: module
 ```
 

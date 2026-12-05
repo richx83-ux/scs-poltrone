@@ -3,7 +3,7 @@
  * Bundled with the scs_poltrone integration — no separate HACS frontend install.
  */
 (() => {
-  const CARD_VERSION = "0.8.3";
+  const CARD_VERSION = "0.8.4";
   const CARD_TYPE = "scs-poltrone-chair-card";
   const EDITOR_TYPE = "scs-poltrone-chair-card-editor";
   const DOMAIN = "scs_poltrone";
@@ -100,97 +100,103 @@
   const CARD_STYLES = `
     :host {
       --scs-accent: #2bb8a8;
-      --scs-accent-soft: rgba(43, 184, 168, 0.22);
-      --scs-ink: var(--primary-text-color, #1c1f24);
-      --scs-muted: var(--secondary-text-color, #6b7280);
-      --scs-surface: var(--ha-card-background, var(--card-background-color, #eef0f3));
-      --scs-panel: color-mix(in srgb, var(--scs-surface) 88%, white);
-      --scs-leather: #2a2e34;
-      --scs-leather-mid: #3a4048;
-      --scs-leather-hi: #505860;
+      --scs-accent-deep: #1f9a8c;
+      --scs-accent-glow: rgba(43, 184, 168, 0.45);
+      --scs-ink: var(--primary-text-color, #2a2e34);
+      --scs-muted: var(--secondary-text-color, #7a8088);
+      --scs-surface: var(--ha-card-background, var(--card-background-color, #f3f1ed));
+      --scs-chip: color-mix(in srgb, var(--scs-surface) 82%, var(--scs-ink) 6%);
+      --scs-chip-border: color-mix(in srgb, var(--scs-ink) 10%, transparent);
+      --scs-underline: color-mix(in srgb, #c4a574 55%, var(--scs-muted));
       display: block;
     }
     ha-card {
-      background: linear-gradient(165deg, #f3f4f6 0%, #e8eaee 55%, #dde1e7 100%);
-      border-radius: var(--ha-card-border-radius, 16px);
+      display: block;
+      background:
+        radial-gradient(ellipse 80% 55% at 72% 18%, color-mix(in srgb, var(--scs-accent) 7%, transparent), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 28% 88%, color-mix(in srgb, var(--scs-ink) 4%, transparent), transparent 55%),
+        linear-gradient(168deg,
+          color-mix(in srgb, var(--scs-surface) 88%, white) 0%,
+          var(--scs-surface) 48%,
+          color-mix(in srgb, var(--scs-surface) 92%, var(--scs-ink) 4%) 100%);
+      border-radius: var(--ha-card-border-radius, 18px);
       overflow: hidden;
-      box-shadow: var(--ha-card-box-shadow, 0 8px 28px rgba(28, 31, 36, 0.08));
+      box-shadow: var(--ha-card-box-shadow, 0 10px 32px color-mix(in srgb, var(--scs-ink) 10%, transparent));
       color: var(--scs-ink);
       font-family: "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
-    }
-    @media (prefers-color-scheme: dark) {
-      ha-card {
-        background: linear-gradient(165deg, #2a2d33 0%, #23262c 55%, #1c1f24 100%);
-      }
+      border: 1px solid color-mix(in srgb, var(--scs-ink) 6%, transparent);
     }
     .wrap {
-      padding: 16px 16px 14px;
+      padding: 18px 18px 16px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
     .brand-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
     }
     .brand-mark {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
-      background: color-mix(in srgb, var(--scs-accent) 18%, transparent);
+      width: 30px;
+      height: 30px;
+      margin-top: 2px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--scs-accent) 14%, transparent);
       color: var(--scs-accent);
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
     .brand-mark svg { width: 18px; height: 18px; }
-    .brand-copy { min-width: 0; }
+    .brand-copy { min-width: 0; flex: 1; }
     .brand {
-      font-size: 0.72rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
+      font-size: 0.78rem;
+      letter-spacing: 0.02em;
       color: var(--scs-muted);
-      font-weight: 600;
+      font-weight: 500;
+      line-height: 1.2;
     }
     .title {
-      font-size: 1.45rem;
+      font-size: 1.55rem;
       font-weight: 700;
       line-height: 1.15;
-      margin: 2px 0 0;
-      border-bottom: 1px solid color-mix(in srgb, var(--scs-ink) 12%, transparent);
-      padding-bottom: 8px;
+      margin: 4px 0 0;
+      border-bottom: 1.5px solid var(--scs-underline);
+      padding-bottom: 10px;
+      display: inline-block;
+      min-width: 42%;
     }
     .stage {
       position: relative;
-      border-radius: 14px;
+      border-radius: 16px;
       background:
-        radial-gradient(ellipse at 50% 80%, rgba(43, 184, 168, 0.08), transparent 55%),
-        linear-gradient(180deg, rgba(255,255,255,0.35), rgba(255,255,255,0.05));
-      padding: 8px 4px 4px;
-      min-height: 250px;
+        radial-gradient(ellipse at 55% 78%, color-mix(in srgb, var(--scs-ink) 7%, transparent), transparent 52%),
+        radial-gradient(ellipse at 48% 30%, color-mix(in srgb, white 18%, transparent), transparent 55%);
+      padding: 4px 0 2px;
+      min-height: 268px;
     }
     .chair-svg {
       width: 100%;
       height: auto;
       display: block;
-      max-height: 280px;
+      max-height: 300px;
     }
     .part {
       transform-box: fill-box;
       transform-origin: center;
-      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s ease;
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
     }
     .part.is-active {
-      filter: drop-shadow(0 0 6px rgba(43, 184, 168, 0.55));
+      filter: drop-shadow(0 0 8px var(--scs-accent-glow));
     }
-    .part.headrest.is-open { transform: translateY(-4px) rotate(-2deg); }
+    .part.headrest.is-open { transform: translateY(-5px) rotate(-2.5deg); }
     .part.headrest.is-close { transform: translateY(3px) rotate(1.5deg); }
-    .part.lumbar.is-open { transform: translateX(3px) scaleX(1.03); }
-    .part.lumbar.is-close { transform: translateX(-2px) scaleX(0.98); }
-    .part.footrest.is-open { transform: translate(6px, -2px) rotate(-3deg); }
+    .part.lumbar.is-open { transform: translateX(3px) scaleX(1.025); }
+    .part.lumbar.is-close { transform: translateX(-2px) scaleX(0.985); }
+    .part.footrest.is-open { transform: translate(7px, -3px) rotate(-3deg); }
     .part.footrest.is-close { transform: translate(-4px, 3px) rotate(2deg); }
-    .part.full.is-open { transform: translateY(-3px) rotate(-1.5deg); }
+    .part.full.is-open { transform: translateY(-3px) rotate(-1.2deg); }
     .part.full.is-close { transform: translateY(2px) rotate(1deg); }
 
     .hotspot {
@@ -198,21 +204,24 @@
       stroke: var(--scs-accent);
       stroke-width: 2.2;
       stroke-linejoin: round;
-      opacity: 0.85;
+      stroke-linecap: round;
+      opacity: 0.9;
       cursor: pointer;
-      transition: opacity 0.2s ease, stroke-width 0.2s ease;
+      filter: drop-shadow(0 0 3.5px var(--scs-accent-glow));
+      transition: opacity 0.2s ease, stroke-width 0.2s ease, fill 0.2s ease;
     }
     .hotspot:hover, .hotspot:focus {
       opacity: 1;
       stroke-width: 2.8;
+      fill: color-mix(in srgb, var(--scs-accent) 8%, transparent);
       outline: none;
     }
     .hotspot.is-busy {
       animation: pulse-stroke 0.9s ease-in-out 2;
     }
     @keyframes pulse-stroke {
-      0%, 100% { opacity: 0.75; }
-      50% { opacity: 1; stroke-width: 3.2; }
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1; stroke-width: 3.4; }
     }
 
     .controls-layer {
@@ -229,43 +238,56 @@
       pointer-events: auto;
       transform: translate(-50%, -50%);
     }
-    .zone.headrest { left: 34%; top: 18%; }
-    .zone.lumbar { left: 28%; top: 48%; }
-    .zone.full { left: 48%; top: 62%; }
-    .zone.footrest { left: 78%; top: 58%; }
+    /* Controls sit just outside each leather contour — keep clear of overlaps */
+    .zone.headrest { left: 54%; top: 11%; }
+    .zone.lumbar { left: 50%; top: 36%; }
+    .zone.full { left: 74%; top: 78%; }
+    .zone.footrest { left: 92%; top: 48%; }
 
+    .zone-label {
+      font-size: 0.58rem;
+      font-weight: 700;
+      letter-spacing: 0.11em;
+      color: var(--scs-muted);
+      text-transform: uppercase;
+      line-height: 1;
+      white-space: nowrap;
+      text-shadow:
+        0 0 4px color-mix(in srgb, var(--scs-surface) 90%, transparent),
+        0 1px 0 color-mix(in srgb, var(--scs-surface) 80%, transparent);
+    }
     .chev-row {
       display: flex;
-      gap: 4px;
+      flex-direction: row;
+      gap: 5px;
     }
     .chev {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 999px;
       border: none;
-      background: rgba(255, 255, 255, 0.92);
-      color: #1c1f24;
-      box-shadow: 0 2px 8px rgba(28, 31, 36, 0.16);
+      background: linear-gradient(160deg, var(--scs-accent) 0%, var(--scs-accent-deep) 100%);
+      color: #fff;
+      box-shadow:
+        0 2px 8px var(--scs-accent-glow),
+        inset 0 1px 0 rgba(255,255,255,0.28);
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
+      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
       padding: 0;
     }
-    .chev:hover { background: #fff; }
+    .chev:hover {
+      filter: brightness(1.06);
+      box-shadow:
+        0 3px 12px var(--scs-accent-glow),
+        inset 0 1px 0 rgba(255,255,255,0.32);
+    }
     .chev:active, .chev.is-pressed {
       transform: scale(0.9);
-      background: color-mix(in srgb, var(--scs-accent) 22%, white);
+      filter: brightness(0.96);
     }
-    .chev svg { width: 14px; height: 14px; }
-    .zone-label {
-      font-size: 0.62rem;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      color: var(--scs-muted);
-      text-transform: uppercase;
-      text-shadow: 0 1px 0 rgba(255,255,255,0.35);
-    }
+    .chev svg { width: 15px; height: 15px; }
 
     .toolbar {
       display: grid;
@@ -278,50 +300,62 @@
         grid-template-columns: 1fr 1fr;
       }
       .stop-btn, .rgb-panel { grid-column: span 1; }
+      .zone.headrest { left: 56%; top: 10%; }
+      .zone.lumbar { left: 52%; top: 34%; }
+      .zone.full { left: 72%; top: 80%; }
+      .zone.footrest { left: 90%; top: 50%; }
     }
     .pill, .stop-btn {
-      border: none;
+      border: 1px solid var(--scs-chip-border);
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
+      background: var(--scs-chip);
       color: var(--scs-ink);
-      box-shadow: 0 2px 10px rgba(28, 31, 36, 0.1);
-      min-height: 42px;
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--scs-ink) 6%, transparent);
+      min-height: 44px;
       cursor: pointer;
-      transition: transform 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
       font: inherit;
       font-weight: 600;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       padding: 0 14px;
     }
+    .pill:hover, .stop-btn:hover {
+      box-shadow: 0 2px 8px color-mix(in srgb, var(--scs-ink) 10%, transparent);
+    }
     .pill:active, .stop-btn:active, .pill.is-pressed, .stop-btn.is-pressed {
       transform: scale(0.96);
     }
-    .pill svg, .stop-btn svg { width: 16px; height: 16px; opacity: 0.85; }
+    .pill:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .pill svg, .stop-btn svg { width: 16px; height: 16px; opacity: 0.8; }
     .stop-btn {
-      width: 42px;
+      width: 44px;
       padding: 0;
-      border-radius: 12px;
+      border-radius: 14px;
     }
     .rgb-panel {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 0 10px;
+      gap: 7px;
+      padding: 0 12px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.92);
-      box-shadow: 0 2px 10px rgba(28, 31, 36, 0.1);
-      min-height: 42px;
+      border: 1px solid var(--scs-chip-border);
+      background: var(--scs-chip);
+      box-shadow: 0 1px 4px color-mix(in srgb, var(--scs-ink) 6%, transparent);
+      min-height: 44px;
     }
     .swatch {
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      border: 2px solid rgba(255,255,255,0.9);
-      box-shadow: 0 0 0 1px rgba(28,31,36,0.12);
+      border: 2px solid color-mix(in srgb, var(--scs-surface) 70%, white);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--scs-ink) 12%, transparent);
       cursor: pointer;
       padding: 0;
       transition: transform 0.15s ease;
@@ -334,7 +368,7 @@
       border: none;
       background: transparent;
       color: var(--scs-muted);
-      font-size: 0.7rem;
+      font-size: 0.68rem;
       font-weight: 700;
       letter-spacing: 0.04em;
       cursor: pointer;
@@ -365,64 +399,99 @@
 
   function chairSvg() {
     return `
-      <svg class="chair-svg" viewBox="0 0 360 260" role="img" aria-label="Recliner diagram">
+      <svg class="chair-svg" viewBox="0 0 380 280" role="img" aria-label="Leather recliner">
         <defs>
-          <linearGradient id="leather" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#4a515a"/>
-            <stop offset="45%" stop-color="#2f343b"/>
-            <stop offset="100%" stop-color="#1f2328"/>
+          <linearGradient id="leatherMain" x1="0.15" y1="0" x2="0.9" y2="1">
+            <stop offset="0%" stop-color="#5c646e"/>
+            <stop offset="28%" stop-color="#3d444d"/>
+            <stop offset="62%" stop-color="#2a3038"/>
+            <stop offset="100%" stop-color="#1a1e24"/>
           </linearGradient>
-          <linearGradient id="leatherSide" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#5a616a"/>
-            <stop offset="100%" stop-color="#2a2f35"/>
+          <linearGradient id="leatherSide" x1="0" y1="0" x2="0.2" y2="1">
+            <stop offset="0%" stop-color="#6a727c"/>
+            <stop offset="45%" stop-color="#3a414a"/>
+            <stop offset="100%" stop-color="#22272e"/>
           </linearGradient>
-          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#000" flood-opacity="0.28"/>
+          <linearGradient id="leatherSoft" x1="0.2" y1="0" x2="0.8" y2="1">
+            <stop offset="0%" stop-color="#4e5660"/>
+            <stop offset="55%" stop-color="#30363e"/>
+            <stop offset="100%" stop-color="#1e2329"/>
+          </linearGradient>
+          <linearGradient id="leatherHi" x1="0" y1="0" x2="1" y2="0.4">
+            <stop offset="0%" stop-color="#7a828c" stop-opacity="0.55"/>
+            <stop offset="100%" stop-color="#7a828c" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="seatGlow" cx="45%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="#6b7380" stop-opacity="0.35"/>
+            <stop offset="100%" stop-color="#2a3038" stop-opacity="0"/>
+          </radialGradient>
+          <filter id="soft" x="-25%" y="-25%" width="150%" height="150%">
+            <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#000" flood-opacity="0.32"/>
+          </filter>
+          <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="1.4" result="b"/>
+            <feMerge>
+              <feMergeNode in="b"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
           </filter>
         </defs>
 
-        <!-- floor shadow -->
-        <ellipse cx="190" cy="236" rx="118" ry="12" fill="rgba(28,31,36,0.14)"/>
+        <!-- ambient floor light -->
+        <ellipse cx="198" cy="248" rx="128" ry="14" fill="rgba(20,24,28,0.16)"/>
 
-        <!-- base / chassis -->
+        <!-- chassis / base -->
         <g class="part full" data-part="full" filter="url(#soft)">
-          <path d="M78 168c8-18 28-30 52-34l86-12c22-3 42 8 50 26l18 40c4 10-2 22-14 26H92c-14 0-22-14-14-28z" fill="url(#leatherSide)"/>
-          <path d="M96 196h150c8 0 12 6 10 12l-4 12H98c-8 0-12-6-10-12z" fill="#1a1d21"/>
+          <path d="M72 178c10-22 34-36 62-40l92-14c24-4 46 6 56 26l20 42c5 11-1 24-14 28H88c-16 0-24-16-16-42z" fill="url(#leatherSide)"/>
+          <path d="M92 206h158c9 0 13 7 11 13l-5 14H96c-9 0-13-7-11-13z" fill="#15181c"/>
+          <path d="M86 176c18-8 48-12 78-14" stroke="url(#leatherHi)" stroke-width="3" fill="none" stroke-linecap="round"/>
         </g>
 
         <!-- seat cushion -->
         <g class="part full" data-part="full">
-          <path d="M108 148c18-8 48-14 86-16 30-2 58 4 74 16 8 6 8 16-2 22-28 16-78 22-126 14-22-4-38-16-32-36z" fill="url(#leather)"/>
+          <path d="M102 156c20-10 54-16 96-18 34-2 64 4 82 18 9 7 8 18-3 24-30 18-86 24-138 15-24-4-42-18-37-39z" fill="url(#leatherMain)"/>
+          <path d="M118 148c28-8 70-10 112-4" stroke="url(#leatherHi)" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.55"/>
+          <ellipse cx="168" cy="158" rx="58" ry="18" fill="url(#seatGlow)"/>
         </g>
 
         <!-- back / lumbar -->
         <g class="part lumbar" data-part="lumbar">
-          <path d="M96 148c-6-36 4-78 28-104 8-8 20-6 26 2l34 52c8 12 4 28-8 36-26 16-58 22-74 14z" fill="url(#leather)"/>
-          <path d="M118 70c10-4 20 2 24 12l18 34c4 8-2 16-10 18-16 4-30-2-36-14l-8-28c-2-10 4-18 12-22z" fill="#3d444d" opacity="0.55"/>
+          <path d="M90 156c-8-40 2-86 30-114 9-9 22-7 28 2l36 56c9 13 4 30-10 38-28 18-62 24-78 14z" fill="url(#leatherSoft)"/>
+          <path d="M112 74c12-5 22 1 27 12l20 36c5 9-1 18-11 20-17 5-32-1-38-14l-9-30c-2-11 4-20 11-24z" fill="#3a424c" opacity="0.5"/>
+          <path d="M104 120c14-18 34-28 54-30" stroke="url(#leatherHi)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.4"/>
         </g>
 
         <!-- headrest -->
         <g class="part headrest" data-part="headrest">
-          <path d="M118 54c-2-18 10-34 28-38 14-3 28 4 34 16l8 18c4 10-2 18-12 20-22 6-46 2-52-4-6-4-6-8-6-12z" fill="url(#leather)"/>
-          <path d="M128 42c8-10 24-12 34-4" stroke="#6a727c" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.45"/>
+          <path d="M112 58c-3-20 10-38 30-42 16-4 31 3 38 16l9 20c5 11-1 20-12 22-24 7-50 2-57-4-7-5-7-9-8-12z" fill="url(#leatherMain)"/>
+          <path d="M124 44c10-12 28-14 40-5" stroke="#8a929c" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.4"/>
+          <path d="M120 52c16-2 34 0 46 8" stroke="url(#leatherHi)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.5"/>
         </g>
 
         <!-- arm -->
         <g class="part lumbar" data-part="lumbar">
-          <path d="M86 126c-10 4-16 16-14 28 2 12 12 20 24 20h36c10 0 16-10 12-20-8-22-28-36-58-28z" fill="url(#leatherSide)"/>
+          <path d="M78 132c-12 5-18 18-16 32 3 14 14 22 27 22h40c11 0 18-11 13-22-9-24-32-40-64-32z" fill="url(#leatherSide)"/>
+          <path d="M82 148c14-8 34-10 50-4" stroke="url(#leatherHi)" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.45"/>
         </g>
 
         <!-- footrest -->
         <g class="part footrest" data-part="footrest">
-          <path d="M248 168c22 2 46 10 58 24 8 10 4 24-8 28-26 8-62 4-84-8-10-6-10-18 0-24 10-8 22-16 34-20z" fill="url(#leather)"/>
-          <path d="M262 188c16 4 34 10 44 18" stroke="#6a727c" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.35"/>
+          <path d="M254 174c24 2 52 12 66 28 9 11 4 26-10 30-28 9-68 4-92-10-11-7-10-20 1-26 12-9 24-18 35-22z" fill="url(#leatherMain)"/>
+          <path d="M268 194c18 5 38 12 50 20" stroke="#7a828c" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.35"/>
+          <path d="M258 182c16 2 36 8 50 16" stroke="url(#leatherHi)" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.4"/>
         </g>
 
-        <!-- hotspot outlines -->
-        <rect class="hotspot" data-zone="headrest" x="116" y="18" width="72" height="48" rx="12" tabindex="0" role="button" aria-label="Headrest"/>
-        <rect class="hotspot" data-zone="lumbar" x="78" y="72" width="78" height="92" rx="14" tabindex="0" role="button" aria-label="Lumbar"/>
-        <rect class="hotspot" data-zone="full" x="108" y="148" width="132" height="58" rx="14" tabindex="0" role="button" aria-label="Full seat"/>
-        <rect class="hotspot" data-zone="footrest" x="236" y="160" width="86" height="52" rx="14" tabindex="0" role="button" aria-label="Footrest"/>
+        <!-- contour hotspots (follow leather geometry — not schematic boxes) -->
+        <g filter="url(#glow)">
+          <path class="hotspot" data-zone="headrest" tabindex="0" role="button" aria-label="Headrest"
+            d="M112 58c-3-20 10-38 30-42 16-4 31 3 38 16l9 20c5 11-1 20-12 22-24 7-50 2-57-4-7-5-7-9-8-12z"/>
+          <path class="hotspot" data-zone="lumbar" tabindex="0" role="button" aria-label="Lumbar"
+            d="M90 156c-8-40 2-86 30-114 9-9 22-7 28 2l36 56c9 13 4 30-10 38-28 18-62 24-78 14z"/>
+          <path class="hotspot" data-zone="full" tabindex="0" role="button" aria-label="Full seat"
+            d="M102 156c20-10 54-16 96-18 34-2 64 4 82 18 9 7 8 18-3 24-30 18-86 24-138 15-24-4-42-18-37-39z"/>
+          <path class="hotspot" data-zone="footrest" tabindex="0" role="button" aria-label="Footrest"
+            d="M254 174c24 2 52 12 66 28 9 11 4 26-10 30-28 9-68 4-92-10-11-7-10-20 1-26 12-9 24-18 35-22z"/>
+        </g>
       </svg>
     `;
   }
@@ -674,11 +743,11 @@
       if (!enabled) return "";
       return `
         <div class="zone ${zone}">
+          <div class="zone-label">${label}</div>
           <div class="chev-row">
             <button class="chev" data-action="move" data-zone="${zone}" data-dir="open" title="${label} open" aria-label="${label} open">${chevron(true)}</button>
             <button class="chev" data-action="move" data-zone="${zone}" data-dir="close" title="${label} close" aria-label="${label} close">${chevron(false)}</button>
           </div>
-          <div class="zone-label">${label}</div>
         </div>
       `;
     }
