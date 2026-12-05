@@ -3,6 +3,7 @@
  * Bundled with the scs_poltrone integration — no separate HACS frontend install.
  */
 (() => {
+  const CARD_VERSION = "0.8.3";
   const CARD_TYPE = "scs-poltrone-chair-card";
   const EDITOR_TYPE = "scs-poltrone-chair-card-editor";
   const DOMAIN = "scs_poltrone";
@@ -874,31 +875,103 @@
   }
 
   /**
-   * HA 2026.8+ installs a scoped customElements registry polyfill during boot.
-   * Modules loaded via add_extra_js_url / extra_module_url can evaluate before the
-   * swap and define into the native registry. After the swap, dashboards look in
-   * the scoped registry → permanent "Custom element doesn't exist" even though
-   * the script 200'd and window.customCards lists the card (frontend#52960 / #54444).
+   * Define into the current customElements registry, then self-heal if HA's
+   * 2026.8+ scoped-registry polyfill later swaps window.customElements
+   * (frontend#52960 / lovelace-multiple-entity-row defineElement pattern).
    *
-   * Define now, then re-define into whichever registry wins once window.customElements
-   * identity changes. Use a fresh subclass — the native registry already holds the
-   * original constructor.
+   * Prefer loading this file ONLY as a Lovelace `type: module` Dashboard
+   * Resource — the app imports those after the polyfill. Avoid
+   * add_extra_js_url / extra_module_url, which race the swap.
    */
-  const registryAtLoad = window.customElements;
+  const POLL_INTERVAL_MS = 1000;
+  const POLL_ROUNDS = 30;
+  const registryAtLoad = customElements;
+  const pending = new Map();
+  let rounds = 0;
+  let watching = false;
 
-  function defineOnce(registry, name, Ctor, asSubclass) {
+  function checkRegistry(via) {
     try {
-      if (registry.get(name)) return false;
-      registry.define(name, asSubclass ? class extends Ctor {} : Ctor);
-      return true;
+      // Identity is the signal: until customElements is swapped there is
+      // nothing to conclude — keep watching.
+      if (customElements === registryAtLoad) return;
+      const healed = [];
+      for (const [name, ctor] of pending) {
+        if (customElements.get(name)) {
+          pending.delete(name);
+          continue;
+        }
+        try {
+          // Same constructor — polyfill accepts a post-swap re-define of a
+          // tag that already landed in the native registry (verified on 2026.8).
+          customElements.define(name, ctor);
+          healed.push(name);
+          pending.delete(name);
+        } catch (err) {
+          console.warn(
+            `SCS Poltrone chair card: re-defining ${name} after registry swap failed`,
+            err
+          );
+        }
+      }
+      if (healed.length) {
+        console.info(
+          `SCS Poltrone chair card: re-defined ${healed.join(", ")} after ` +
+            `customElements registry swap, caught by ${via} (frontend#52960)`
+        );
+      }
     } catch (err) {
-      console.error(`SCS Poltrone chair card: customElements.define(${name}) failed`, err);
-      return false;
+      console.warn("SCS Poltrone chair card: customElements registry check failed", err);
     }
   }
 
-  defineOnce(registryAtLoad, CARD_TYPE, ScsPoltroneChairCard, false);
-  defineOnce(registryAtLoad, EDITOR_TYPE, ScsPoltroneChairCardEditor, false);
+  function pollRegistry() {
+    if (!pending.size) return;
+    if (rounds >= POLL_ROUNDS) {
+      pending.clear();
+      return;
+    }
+    rounds += 1;
+    window.setTimeout(() => {
+      checkRegistry("fallback poll");
+      pollRegistry();
+    }, POLL_INTERVAL_MS);
+  }
+
+  function watchRegistry() {
+    if (watching) return;
+    watching = true;
+    try {
+      registryAtLoad
+        .whenDefined("home-assistant")
+        .then(() => checkRegistry("ha-boot signal"))
+        .catch(() => undefined);
+    } catch (_err) {
+      // Non-HA hosts — poll alone is enough.
+    }
+    pollRegistry();
+  }
+
+  function defineElement(name, ctor) {
+    try {
+      if (registryAtLoad.get(name)) {
+        console.warn(
+          `SCS Poltrone chair card: ${name} is already defined — a duplicate ` +
+            `resource entry or stale cached copy loaded first`
+        );
+        return;
+      }
+      registryAtLoad.define(name, ctor);
+    } catch (err) {
+      console.warn(`SCS Poltrone chair card: defining ${name} failed`, err);
+      return;
+    }
+    pending.set(name, ctor);
+    watchRegistry();
+  }
+
+  defineElement(CARD_TYPE, ScsPoltroneChairCard);
+  defineElement(EDITOR_TYPE, ScsPoltroneChairCardEditor);
 
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === CARD_TYPE)) {
@@ -912,45 +985,8 @@
   }
 
   console.info(
-    `%c SCS-POLTRONE-CHAIR-CARD %c registered `,
+    `%c SCS-POLTRONE-CHAIR-CARD %c ${CARD_VERSION} registered `,
     "background:#2bb8a8;color:#fff;font-weight:700",
     "background:transparent;color:#2bb8a8;font-weight:700"
   );
-
-  const healDeadline = Date.now() + 60 * 1000;
-  const healTimer = window.setInterval(() => {
-    const registry = window.customElements;
-    if (registry === registryAtLoad) {
-      if (Date.now() > healDeadline) window.clearInterval(healTimer);
-      return;
-    }
-    window.clearInterval(healTimer);
-    const healed = [];
-    if (defineOnce(registry, CARD_TYPE, ScsPoltroneChairCard, true)) healed.push(CARD_TYPE);
-    if (defineOnce(registry, EDITOR_TYPE, ScsPoltroneChairCardEditor, true)) {
-      healed.push(EDITOR_TYPE);
-    }
-    if (healed.length) {
-      console.info(
-        "SCS Poltrone chair card: re-defined after customElements registry swap:",
-        healed.join(", ")
-      );
-    }
-  }, 100);
-
-  // Faster path on frontends that define <home-assistant> after the polyfill.
-  try {
-    registryAtLoad.whenDefined("home-assistant").then(() => {
-      const registry = window.customElements;
-      if (registry === registryAtLoad) return;
-      if (!registry.get(CARD_TYPE)) {
-        defineOnce(registry, CARD_TYPE, ScsPoltroneChairCard, true);
-      }
-      if (!registry.get(EDITOR_TYPE)) {
-        defineOnce(registry, EDITOR_TYPE, ScsPoltroneChairCardEditor, true);
-      }
-    });
-  } catch (_err) {
-    // Non-HA hosts / exotic registries — poll above is enough.
-  }
 })();

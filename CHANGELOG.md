@@ -5,6 +5,19 @@ All notable changes to this project are documented in this file.
 Versions use **Semantic Versioning** (`MAJOR.MINOR.PATCH` / `x.y.z`).
 GitHub Releases are tagged as `x.y.z` (no `v` prefix) so HACS can show the same version.
 
+## [0.8.3] - 2026-12-05
+
+### Fixed
+- Chair card still missing from the scoped `customElements` registry after 0.8.2 when `add_extra_js_url` raced HA’s polyfill (`frontend#52960` / `#54444`)
+- Root cause: dual load paths (Lovelace resource **and** `extra_module_url`) still allowed a pre-polyfill define into the **native** registry; dashboards then called `customElements.get('scs-poltrone-chair-card')` on the scoped registry and got `undefined`
+- **Aggressive fix:** register **only** a Lovelace `type: module` Dashboard Resource — do **not** call `add_extra_js_url` (HA loads dashboard resources after the polyfill)
+- Card JS uses the working HACS `defineElement` pattern (multiple-entity-row): define immediately, re-verify after `whenDefined('home-assistant')` + bounded poll, re-define the **same** constructor into the winning registry
+- Stale / duplicate Dashboard Resources (`?v=0.8.1`, `?v=0.8.2`, `&src=extra`) are updated or removed so the live URL is `?v=0.8.3`
+
+### Changed
+- Manifest version `0.8.3`
+- YAML-mode Lovelace must add the module resource manually (documented); no silent `extra_module_url` fallback
+
 ## [0.8.2] - 2026-12-04
 
 ### Fixed
