@@ -234,15 +234,15 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 5px;
       pointer-events: auto;
-      transform: translate(-50%, -50%);
+      transform: translate(0, -50%);
     }
-    /* Controls sit just outside each leather contour — keep clear of overlaps */
-    .zone.headrest { left: 54%; top: 11%; }
-    .zone.lumbar { left: 50%; top: 36%; }
-    .zone.full { left: 74%; top: 78%; }
-    .zone.footrest { left: 92%; top: 48%; }
+    /* Float controls in clear space to the right of each contour */
+    .zone.headrest { left: 48%; top: 14%; }
+    .zone.lumbar { left: 46%; top: 42%; }
+    .zone.full { left: 58%; top: 86%; }
+    .zone.footrest { left: 84%; top: 56%; }
 
     .zone-label {
       font-size: 0.58rem;
@@ -252,13 +252,10 @@
       text-transform: uppercase;
       line-height: 1;
       white-space: nowrap;
-      text-shadow:
-        0 0 4px color-mix(in srgb, var(--scs-surface) 90%, transparent),
-        0 1px 0 color-mix(in srgb, var(--scs-surface) 80%, transparent);
     }
     .chev-row {
       display: flex;
-      flex-direction: row;
+      flex-direction: column;
       gap: 5px;
     }
     .chev {
@@ -300,10 +297,10 @@
         grid-template-columns: 1fr 1fr;
       }
       .stop-btn, .rgb-panel { grid-column: span 1; }
-      .zone.headrest { left: 56%; top: 10%; }
-      .zone.lumbar { left: 52%; top: 34%; }
-      .zone.full { left: 72%; top: 80%; }
-      .zone.footrest { left: 90%; top: 50%; }
+      .zone.headrest { left: 50%; top: 12%; }
+      .zone.lumbar { left: 48%; top: 40%; }
+      .zone.full { left: 56%; top: 88%; }
+      .zone.footrest { left: 82%; top: 58%; }
     }
     .pill, .stop-btn {
       border: 1px solid var(--scs-chip-border);
